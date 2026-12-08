@@ -41,7 +41,7 @@ jest.mock('@/lib/useCareer', () => ({ useCareer: () => mockUseCareer() }));
 
 const sport = (over: Partial<SportSummary>): SportSummary => ({ sport: 'badminton', played: 12, decided: 12, won: 8, lost: 4, tied: 0, noResult: 0, winRate: 8 / 12, ...over });
 const career = (profile: Partial<CareerProfile> | null) => ({
-  profile: profile && { sports: [], bestSport: null, achievements: [], ...profile },
+  profile: profile && { sports: [], bestSport: null, achievements: [], streak: null, ...profile },
   recent: mockRecent, loading: false, error: false, recentError: false, reload: jest.fn(),
 });
 const stats = { totalTournaments: 5 } as PlayerStats;
@@ -146,4 +146,49 @@ it('keeps entries, payments and log out', async () => {
   expect(mockPush).toHaveBeenCalledWith('/profile/invoices');
   fireEvent.press(screen.getByLabelText('Log out'));
   await waitFor(() => expect(mockLogout).toHaveBeenCalled());
+});
+
+describe('weekly streak', () => {
+  const T = true, F = false;
+  const streak = (current: number, best: number, thisWeek: boolean) =>
+    ({ current, best, weeks: [T, T, F, T, T, T, T, thisWeek], weekStart: '2026-12-07' });
+
+  it('shows the count, best, strip labels and the played line', async () => {
+    mockUseCareer.mockReturnValue(career({ sports: [sport({})], streak: streak(5, 9, T) }));
+    renderProfile();
+    expect(await screen.findByText('Weekly streak')).toBeTruthy();
+    expect(screen.getByTestId('streak-count').props.children).toBe('5');
+    expect(screen.getByText('weeks in a row')).toBeTruthy();
+    expect(screen.getByText('Best 9 weeks')).toBeTruthy();
+    expect(screen.getByText('Week of 19 Oct')).toBeTruthy();
+    expect(screen.getByText('This week')).toBeTruthy();
+    expect(screen.getByText('This week counts.')).toBeTruthy();
+    expect(screen.getByLabelText('Played 7 of the last 8 weeks. This week: played.')).toBeTruthy();
+  });
+  it('says the week is open', async () => {
+    mockUseCareer.mockReturnValue(career({ streak: streak(4, 9, F) }));
+    renderProfile();
+    expect(await screen.findByText('This week is open until Sunday.')).toBeTruthy();
+  });
+  it('invites a new streak after a break', async () => {
+    mockUseCareer.mockReturnValue(career({ streak: { current: 0, best: 9, weeks: [T, T, T, T, T, F, F, F], weekStart: '2026-12-07' } }));
+    renderProfile();
+    expect(await screen.findByText('Play a match this week to start a new streak.')).toBeTruthy();
+  });
+  it('says "week" for one', async () => {
+    mockUseCareer.mockReturnValue(career({ streak: { current: 1, best: 3, weeks: [F, F, F, F, F, F, F, T], weekStart: '2026-12-07' } }));
+    renderProfile();
+    expect(await screen.findByText('week in a row')).toBeTruthy();
+  });
+  it('is absent for a player who never played, and while the streak is unknown', async () => {
+    mockUseCareer.mockReturnValue(career({ streak: { current: 0, best: 0, weeks: Array(8).fill(F), weekStart: '2026-12-07' } }));
+    const { unmount } = renderProfile();
+    await screen.findByText('Analytics');
+    expect(screen.queryByText('Weekly streak')).toBeNull();
+    unmount();
+    mockUseCareer.mockReturnValue(career({ streak: null }));
+    renderProfile();
+    await screen.findByText('Analytics');
+    expect(screen.queryByText('Weekly streak')).toBeNull();
+  });
 });

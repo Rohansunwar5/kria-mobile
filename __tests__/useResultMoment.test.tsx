@@ -12,7 +12,7 @@ const sum = (played: number, decided: number, won: number): SportSummary => ({
   sport: 'badminton', played, decided, won, lost: decided - won, tied: 0, noResult: played - decided, winRate: won / decided,
 });
 const ach = (progress: number): Achievement => ({ id: 'matches-50', label: 'Play 50 matches', progress, target: 50, earned: progress >= 50 });
-const prof = (s: SportSummary, a: Achievement): CareerProfile => ({ sports: [s], bestSport: null, achievements: [a] });
+const prof = (s: SportSummary, a: Achievement): CareerProfile => ({ sports: [s], bestSport: null, achievements: [a], streak: null });
 const BEFORE = prof(sum(12, 12, 7), ach(49));
 const AFTER = prof(sum(13, 13, 8), ach(50));
 const live = {

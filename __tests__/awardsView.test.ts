@@ -1,9 +1,10 @@
 import type { Title } from '../src/api/profileApi';
-import { buildAwards, honourAward, knockoutAwards, lockedHonours, milestoneAwards, titleAward } from '../src/lib/awardsView';
+import { buildAwards, coinLabel, honourAward, knockoutAwards, ladderNext, lockedHonours, milestoneAwards, milestoneLadder, titleAward } from '../src/lib/awardsView';
 
 const ko = (id: string, name: string, sport: 'badminton' | 'cricket') => ({ _id: id, name, sport }) as never;
 const totals = { played: 85, won: 53, sports: 3 };
-const ach = (id: string, earned: boolean, progress: number, target: number) => ({ id, label: id, earned, progress, target });
+const ach = (id: string, earned: boolean, progress: number, target: number, earnedAt?: string, label = id) =>
+  ({ id, label, earned, progress, target, ...(earnedAt ? { earnedAt } : {}) });
 const build = (over: Partial<Parameters<typeof buildAwards>[0]> = {}) =>
   buildAwards({ titles: [], honors: [], achievements: [], knockouts: [], totals, ...over });
 
@@ -114,6 +115,51 @@ describe('milestones', () => {
   it('orders earned first, then closest', () => {
     const order = milestoneAwards([ach('matches-50', false, 0, 50), ach('sports-2', false, 1, 2), ach('wins-25', true, 25, 25)], totals).map((x) => x.key);
     expect(order).toEqual(['wins-25', 'sports-2', 'matches-50']);
+  });
+});
+
+describe('ladder', () => {
+  const L = [
+    ach('matches-10', true, 10, 10, '2026-09-14T04:30:00.000Z', 'Play 10 matches'), ach('matches-50', true, 50, 50, '2026-11-12T04:30:00.000Z', 'Play 50 matches'),
+    ach('matches-100', false, 62, 100, undefined, 'Play 100 matches'), ach('matches-250', false, 62, 250, undefined, 'Play 250 matches'),
+    ach('wins-10', true, 10, 10, '2026-10-02T04:30:00.000Z', 'Win 10 matches'), ach('wins-50', false, 38, 50, undefined, 'Win 50 matches'),
+    ach('wins-100', false, 38, 100, undefined, 'Win 100 matches'),
+    ach('sports-2', true, 2, 2, '2026-10-20T04:30:00.000Z', 'Play 2 different sports'),
+  ];
+  const t = { played: 62, won: 38, sports: 2 };
+  const ms = milestoneAwards(L, t);
+  const by = (k: string) => ms.find((m) => m.key === k)!;
+  const undated = () => milestoneAwards([ach('matches-10', true, 10, 10, undefined, 'Play 10 matches')], t)[0];
+
+  it('groups the ladder by kind, in tier order, with real counts', () => {
+    const rows = milestoneLadder(ms);
+    expect(rows.map((r) => [r.kind, r.name, r.real])).toEqual([['matches', 'Matches', '62 played'], ['wins', 'Wins', '38 won'], ['sports', 'Sports', '2 sports played']]);
+    expect(rows[0].coins.map((c) => c.key)).toEqual(['matches-10', 'matches-50', 'matches-100', 'matches-250']);
+    expect(rows.map((r) => r.next)).toEqual(['matches-100', 'wins-50', null]);
+  });
+  it('captions earned coins with their India date and locked ones with progress', () => {
+    expect(by('matches-10').context).toBe('14 Sep 2026');
+    expect(by('matches-10').awardedAt).toBe('2026-09-14T04:30:00.000Z');
+    expect(by('matches-100').context).toBe('62 / 100');
+    expect(by('matches-50').ladder).toEqual({
+      tiers: [{ target: 10, earned: true }, { target: 50, earned: true }, { target: 100, earned: false }, { target: 250, earned: false }], have: 62, unit: 'matches',
+    });
+  });
+  it('captions an earned tier with no date as Earned', () => {
+    expect(undated().context).toBe('Earned');
+  });
+  it('labels coins for screen readers', () => {
+    expect(coinLabel(by('matches-10'), false)).toBe('Play 10 matches, earned 14 Sep 2026');
+    expect(coinLabel(by('matches-100'), true)).toBe('Play 100 matches, 62 of 100, new');
+    expect(coinLabel(undated(), false)).toBe('Play 10 matches, earned');
+  });
+  it('works out the next step from any tier', () => {
+    expect(ladderNext(by('matches-50'))).toEqual({ head: 'Next: 100 matches', have: 62, target: 100, more: '38 more matches.' });
+    expect(ladderNext(by('matches-100'))).toEqual({ head: 'Progress', have: 62, target: 100, more: '38 more matches.' });
+    expect(ladderNext(by('matches-250'))).toEqual({ head: 'Progress', have: 62, target: 250, more: '188 more matches.' });
+    expect(ladderNext(by('wins-10'))).toEqual({ head: 'Next: 50 wins', have: 38, target: 50, more: '12 more wins.' });
+    expect(ladderNext(by('sports-2'))).toBeNull();
+    expect(ladderNext(milestoneAwards([ach('matches-50', false, 49, 50)], { ...t, played: 49 })[0])!.more).toBe('1 more match.');
   });
 });
 

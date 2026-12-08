@@ -1,4 +1,4 @@
-import type { Achievement, CareerProfile } from '@/api/career';
+import type { Achievement, CareerProfile, Streak } from '@/api/career';
 import type { QuickMatch } from '@/api/quickMatch';
 import { RANK_MIN } from '@/lib/homeView';
 
@@ -21,10 +21,17 @@ export interface ResultMoment {
   minted: Achievement | null;
   /** The next higher target of the minted kind ("Next: 100."). */
   mintNext: number | null;
+  /** This match made this week count (its first of the week): the run before and after, and the 8 slots after. */
+  streak: { from: number; to: number; weeks: boolean[] } | null;
 }
 
 const pct = (won: number, decided: number) => (decided ? `${((won / decided) * 100).toFixed(1)}%` : '—');
 const unitOf = (a: Achievement) => a.id.split('-')[0] as MomentUnit;
+
+const newWeek = (b: Streak | null, a: Streak | null): ResultMoment['streak'] =>
+  b && a && a.weekStart === b.weekStart && !b.weeks[7] && a.weeks[7] && a.current === b.current + 1
+    ? { from: b.current, to: a.current, weeks: a.weeks }
+    : null;
 
 /** Which side (0 or 1) holds a claimed slot for this player; null for spectators and guests. */
 export function viewerSide(match: QuickMatch, meId: string): 0 | 1 | null {
@@ -37,7 +44,9 @@ export function viewerSide(match: QuickMatch, meId: string): 0 | 1 | null {
  * The match-result moment (reward spec §7), from the career fetched when the
  * room opened (`before`) and after completion (`after`). Null unless the two
  * differ by exactly this match — so a stale or out-of-order read never shows a
- * number the server didn't count.
+ * number the server didn't count. The streak line has its own check (same
+ * week on both reads, this week newly played, run exactly one longer); when it
+ * fails only the streak is dropped.
  */
 export function buildResultMoment(before: CareerProfile, after: CareerProfile, match: QuickMatch, meId: string): ResultMoment | null {
   const side = viewerSide(match, meId);
@@ -85,5 +94,6 @@ export function buildResultMoment(before: CareerProfile, after: CareerProfile, m
     qualified,
     minted,
     mintNext: Number.isFinite(mintNext) ? mintNext : null,
+    streak: newWeek(before.streak, after.streak),
   };
 }

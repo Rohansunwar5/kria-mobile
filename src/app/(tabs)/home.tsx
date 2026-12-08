@@ -10,6 +10,7 @@ import { latestTournaments, type Tournament } from '@/api/tournaments';
 import { KriaMark } from '@/components/KriaMark';
 import { EventCard } from '@/components/EventCard';
 import { MatchCard } from '@/components/MatchCard';
+import { StreakSlots } from '@/components/rewards/StreakSlots';
 import { NotificationBell } from '@/components/home/NotificationBell';
 import { LiveNowRow } from '@/components/home/LiveNowRow';
 import { Milestone } from '@/components/home/Milestone';
@@ -27,7 +28,7 @@ import { buildAwards, totalsFrom } from '@/lib/awardsView';
 import type { Honor } from '@/lib/badges';
 import { inProgress } from '@/lib/homePortal';
 import {
-  checklist, greeting, nextMilestone, railTournaments, RANK_MIN, resultLetter, sportName, sportsByRecency, todayLabel, upNext,
+  checklist, greeting, nextMilestone, railTournaments, RANK_MIN, resultLetter, sportName, sportsByRecency, streakNudge, todayLabel, upNext,
 } from '@/lib/homeView';
 import { RANKED_SPORTS } from '@/lib/sports';
 import { useAwardReveal } from '@/lib/useAwardReveal';
@@ -103,6 +104,8 @@ export default function Home() {
   const isNew = !!career.profile && played.length === 0;
   const next = inProgress(matches, knockouts)[0];
   const milestone = career.profile ? nextMilestone(career.profile.achievements) : null;
+  // Streak spec §6.8: Friday to Sunday in India time, while this week is open.
+  const nudge = career.profile ? streakNudge(career.profile.streak, new Date()) : null;
   const list = user ? checklist(user) : null;
   const awards = career.profile && record
     ? buildAwards({ ...record, achievements: career.profile.achievements, knockouts, totals: totalsFrom(career.profile.sports) })
@@ -173,6 +176,15 @@ export default function Home() {
           </View>
         ) : null}
 
+        {!isNew && nudge && career.profile?.streak ? (
+          <View style={s.section}>
+            <View style={s.nudge}>
+              <StreakSlots weeks={career.profile.streak.weeks} current={career.profile.streak.current} size="sm" />
+              <Text style={s.nudgeText}>{nudge}</Text>
+            </View>
+          </View>
+        ) : null}
+
         {!isNew && milestone ? (
           <Section title="Next milestone" link="Awards" onLink={() => router.push('/(tabs)/awards')}>
             <Milestone m={milestone} />
@@ -234,6 +246,8 @@ const s = StyleSheet.create({
   heroSkeleton: { paddingTop: 22, paddingHorizontal: space.gutter, gap: 12 },
   actions: { flexDirection: 'row', gap: 10, paddingHorizontal: space.gutter },
   section: { paddingTop: space.sectionGap, paddingHorizontal: space.gutter, gap: space.headerToContent },
+  nudge: { backgroundColor: colors.surface1, borderRadius: 18, paddingTop: 14, paddingHorizontal: 16, paddingBottom: 16, gap: 12 },
+  nudgeText: { fontFamily: font.regular, fontSize: 14, color: colors.text2 },
   rail: { paddingHorizontal: space.gutter, gap: 12 },
   recent: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 20, borderBottomWidth: 1, borderBottomColor: colors.line },
   recentTitle: { fontFamily: font.semibold, fontSize: 14, color: colors.text },

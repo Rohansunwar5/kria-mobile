@@ -9,7 +9,7 @@ import { latestTournaments } from '@/api/tournaments';
 import { Checklist } from '@/components/home/NewPlayer';
 import { TAB_BAR_SPACE } from '@/components/navigation/TabBar';
 import { usePhotoUpload } from '@/components/profile/usePhotoUpload';
-import { Analytics, Identity, Stat, StatStrip, TournamentRows, useBoards } from '@/components/profile/ProfileSections';
+import { Analytics, Identity, Stat, StatStrip, TournamentRows, useBoards, WeeklyStreak } from '@/components/profile/ProfileSections';
 import { IconButton } from '@/components/ui/Bars';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { InlineError } from '@/components/ui/InlineError';
@@ -108,6 +108,8 @@ export default function Profile() {
         {!isNew && career.profile ? (
           <StatStrip played={totals.played} won={totals.won} tournaments={playerStats ? playerStats.totalTournaments : null} />
         ) : null}
+
+        {career.profile?.streak && career.profile.streak.best >= 1 ? <WeeklyStreak streak={career.profile.streak} /> : null}
 
         {!career.profile && career.loading ? (
           <View style={[s.section, { gap: 14 }]}>

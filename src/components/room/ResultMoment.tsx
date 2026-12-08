@@ -2,14 +2,20 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { AwardBadge } from '@/components/AwardBadge';
+import { StreakSlots } from '@/components/rewards/StreakSlots';
 import { RollNumber } from '@/components/ui/RollNumber';
 import { colors, display, ease, font, metals, spring } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
 import { RANK_MIN, sportName } from '@/lib/homeView';
 import type { MomentOutcome, ResultMoment } from '@/lib/resultMoment';
+import { weeksInARow } from '@/lib/streakView';
 
 /** When each part of the result moment starts, ms after it appears (reward spec §7). */
-export const BEATS = { head: 0, games: 120, tiles: 360, prog: 700, fill: 880, pop: 1100, mint: 1150, minted: 1670, credit: 1000, creditAfterMint: 1700 };
+export const BEATS = {
+  head: 0, games: 120, tiles: 360, prog: 700, fill: 880, pop: 1100, mint: 1150, minted: 1670, credit: 1000, creditAfterMint: 1700,
+  // The streak row comes last; after a mint it waits for it, so the two haptics don't collide.
+  streak: 980, streakFill: 1060, streakAfterMint: 1750, streakFillAfterMint: 1830,
+};
 const COIN = 96;
 
 /** A section that rises (or fades) in at `at` ms while animating; a skip lands it at once. */
@@ -73,6 +79,7 @@ export function MomentSections({ m, animate, skipped }: { m: ResultMoment; anima
         setSweep(true);
       }, BEATS.minted));
     }
+    if (m.streak) timers.push(setTimeout(haptics.tick, m.minted ? BEATS.streakFillAfterMint : BEATS.streakFill));
     return () => timers.forEach(clearTimeout);
   }, [animate, skipped, m]);
 
@@ -122,6 +129,43 @@ export function MomentSections({ m, animate, skipped }: { m: ResultMoment; anima
           </View>
         </Stage>
       ) : null}
+
+      {m.streak ? (
+        <Stage at={m.minted ? BEATS.streakAfterMint : BEATS.streak} animate={animate} skipped={skipped}>
+          <View accessible accessibilityLabel={`${m.streak.to} ${weeksInARow(m.streak.to)}. This week counts.`} style={s.streak}>
+            <View style={{ width: 188 }}>
+              <StreakSlots
+                weeks={m.streak.weeks}
+                current={m.streak.to}
+                size="sm"
+                a11y={false}
+                fill={{ at: m.minted ? BEATS.streakFillAfterMint : BEATS.streakFill, animate, skipped }}
+              />
+            </View>
+            {/* The row's label says it all; the rolling number must not be a second stop. */}
+            <View importantForAccessibility="no-hide-descendants" style={{ flex: 1, gap: 6 }}>
+              <View style={s.barCount}>
+                <RollNumber
+                  from={String(m.streak.from)}
+                  to={String(m.streak.to)}
+                  style={display(24)}
+                  delay={m.minted ? BEATS.streakFillAfterMint : BEATS.streakFill}
+                  play={rolling}
+                />
+                {/* 360dp leaves ~116px here; 0.55 fits "12 weeks in a row" even at 1.3x text. */}
+                <Text
+                  maxFontSizeMultiplier={1.3}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.55}
+                  style={[display(24), { flexShrink: 1 }]}
+                >{` ${weeksInARow(m.streak.to)}`}</Text>
+              </View>
+              <Text maxFontSizeMultiplier={1.3} style={s.streakSub}>This week counts.</Text>
+            </View>
+          </View>
+        </Stage>
+      ) : null}
     </>
   );
 }
@@ -137,7 +181,7 @@ function Tile({ label, sub, first, children }: { label: string; sub: string; fir
 }
 
 /** Fills from → to; reaching 100% clamps, then pops once (scaleY 1 → 1.5 → 1). */
-function Bar({ from, to, animate, skipped }: { from: number; to: number; animate: boolean; skipped: boolean }) {
+export function Bar({ from, to, animate, skipped }: { from: number; to: number; animate: boolean; skipped: boolean }) {
   const full = to >= 1;
   const f = useSharedValue(animate ? from : to);
   const sy = useSharedValue(1);
@@ -210,6 +254,8 @@ const s = StyleSheet.create({
   track: { height: 6, borderRadius: 3, backgroundColor: colors.lineStrong, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: 3, backgroundColor: colors.accent },
   mint: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  streak: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  streakSub: { fontFamily: font.regular, fontSize: 12.5, color: colors.text3 },
   mintLabel: { fontFamily: font.semibold, fontSize: 12.5 },
   mintNext: { fontFamily: font.regular, fontSize: 13, color: colors.text3 },
   clip: { position: 'absolute', left: 0, right: 0, bottom: 0, overflow: 'hidden' },

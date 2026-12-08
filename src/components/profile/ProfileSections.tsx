@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { router } from 'expo-router';
-import { getRecentMatches, type RecentMatch, type SportSummary } from '@/api/career';
+import { getRecentMatches, type RecentMatch, type SportSummary, type Streak } from '@/api/career';
 import { getTopPlayers, type RankedPlayer } from '@/api/rankings';
 import { AwardBadge } from '@/components/AwardBadge';
 import { AwardSheet } from '@/components/awards/AwardSheet';
@@ -9,6 +10,7 @@ import { HonoursSheet } from '@/components/profile/HonoursSheet';
 import { RecentRow } from '@/components/profile/RecentRow';
 import { WinRateRing } from '@/components/profile/WinRateRing';
 import { PhotoAvatar } from '@/components/profile/PhotoAvatar';
+import { StreakSlots } from '@/components/rewards/StreakSlots';
 import { Icon, sportIcon } from '@/components/ui/Icon';
 import { ResultBadge } from '@/components/ui/Pills';
 import { SectionHeader } from '@/components/ui/SectionHeader';
@@ -17,8 +19,10 @@ import { colors, display, font, space } from '@/constants/theme';
 import type { Award, buildAwards } from '@/lib/awardsView';
 import { RANK_MIN, resultLetter, sportName } from '@/lib/homeView';
 import { initials } from '@/lib/matchCard';
+import { enterStagger } from '@/lib/motion';
 import { ALL, allSports, formFor, rankNote, resultsBar, ringFor, tournamentRow, type RowEntry } from '@/lib/profileView';
 import { RANKED_SPORTS } from '@/lib/sports';
+import { streakLine, weekOfLabel, weeksInARow } from '@/lib/streakView';
 
 // The Profile sections your own Profile tab and another player's profile share (DESIGN §5.8).
 
@@ -132,6 +136,29 @@ export function StatStrip({ played, won, tournaments }: { played: number; won: n
       <Stat value={String(won)} label="Wins" divider />
       <Stat value={tournaments == null ? '—' : String(tournaments)} label="Tournaments" divider />
     </View>
+  );
+}
+
+/** Your weekly streak (streak spec §6.6). Own profile only; never celebrates — the result moment does. */
+export function WeeklyStreak({ streak }: { streak: Streak }) {
+  const reduced = useReducedMotion();
+  return (
+    <Animated.View entering={enterStagger(0, reduced)} style={s.section}>
+      <SectionHeader title="Weekly streak" />
+      <View style={s.streakHead}>
+        <Text testID="streak-count" style={display(76)}>{String(streak.current)}</Text>
+        <View style={{ paddingBottom: 4 }}>
+          <Text style={s.streakUnit}>{weeksInARow(streak.current)}</Text>
+          <Text style={s.streakBest}>{`Best ${streak.best} ${streak.best === 1 ? 'week' : 'weeks'}`}</Text>
+        </View>
+      </View>
+      <StreakSlots weeks={streak.weeks} current={streak.current} size="md" enter />
+      <View style={s.streakLabels}>
+        <Text style={s.streakLabel}>{weekOfLabel(streak.weekStart)}</Text>
+        <Text style={s.streakLabel}>This week</Text>
+      </View>
+      <Text style={s.streakLine}>{streakLine(streak)}</Text>
+    </Animated.View>
   );
 }
 
@@ -311,6 +338,12 @@ const s = StyleSheet.create({
   edit: { height: 40, paddingHorizontal: 16, borderRadius: 12, backgroundColor: colors.surface2, alignItems: 'center', justifyContent: 'center' },
   editText: { fontFamily: font.semibold, fontSize: 13, color: colors.text },
   section: { paddingTop: space.sectionGap, paddingHorizontal: space.gutter },
+  streakHead: { flexDirection: 'row', alignItems: 'flex-end', gap: 14, marginBottom: 20 },
+  streakUnit: { fontFamily: font.semibold, fontSize: 16, color: colors.text },
+  streakBest: { fontFamily: font.regular, fontSize: 13, color: colors.text3, marginTop: 3 },
+  streakLabels: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
+  streakLabel: { fontFamily: font.regular, fontSize: 12, color: colors.text4 },
+  streakLine: { fontFamily: font.regular, fontSize: 14, color: colors.text2, marginTop: 14 },
   strip: { marginTop: 32, marginHorizontal: space.gutter, flexDirection: 'row', borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.surface2 },
   strip0: { flexDirection: 'row', borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.surface2 },
   stat: { flex: 1, paddingVertical: 16, gap: 3 },

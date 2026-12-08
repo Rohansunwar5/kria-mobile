@@ -1,8 +1,9 @@
-import type { Achievement, RecentMatch, SportSummary } from '@/api/career';
+import type { Achievement, RecentMatch, SportSummary, Streak } from '@/api/career';
 import type { RankedPlayer } from '@/api/rankings';
 import type { InProgress } from '@/lib/homePortal';
 import { knockoutCard, matchCard, type MatchCardView } from '@/lib/matchCard';
 import { RANKED_SPORTS, SPORT_LABELS } from '@/lib/sports';
+import { istWeekStart, istWeekday } from '@/lib/streakView';
 import type { Tournament } from '@/api/tournaments';
 
 /** Decided matches before a player is ranked; the server's RANKING_MIN_DECIDED. */
@@ -112,6 +113,18 @@ export function nextMilestone(achievements: Achievement[]): Milestone | null {
   const fraction = a.progress / a.target;
   // Floored, so an unearned milestone never reads 100%.
   return { label: a.label, glyph: String(a.target), sub: kind.toUpperCase(), fraction, percent: `${Math.floor(fraction * 100)}%`, hint };
+}
+
+/**
+ * The Home reminder (streak spec §6.8): Friday to Sunday in India time, only
+ * while this week is still open and there is a run to extend. Hidden when the
+ * profile is from an earlier week, so it never counts from stale numbers.
+ * Says what you'd gain, never what you'd lose.
+ */
+export function streakNudge(streak: Streak | null, now: Date): string | null {
+  if (!streak || streak.current < 1 || streak.weeks[7]) return null;
+  if (![5, 6, 0].includes(istWeekday(now)) || istWeekStart(now) !== streak.weekStart) return null;
+  return `Play by Sunday to make it ${streak.current + 1} weeks in a row.`;
 }
 
 export interface ChecklistItem {

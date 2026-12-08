@@ -136,8 +136,9 @@ function Games({ games, big }: { games: { n: number; score: string }[]; big?: bo
  * Mock 1e, completed. Rally matches only; cricket keeps its own summary.
  * With a `moment` (the viewer watched it finish, reward spec §7) it adds the
  * result letter, the tiles, the progress line and any inline mint, staged over
- * ~1.2s (2.4s with a mint); a tap anywhere lands everything at once. Reduced
- * motion: one 160ms fade, final values. A loss stages with plain fades.
+ * ~1.2s (2.4s with a mint; a week's first match adds the streak row last); a
+ * tap anywhere lands everything at once. Reduced motion: one 160ms fade,
+ * final values. A loss stages with plain fades.
  */
 export function RallyDone({ match, moment, play = false }: { match: QuickMatch; moment?: ResultMoment | null; play?: boolean }) {
   const { headline, note } = resultSummary(match);

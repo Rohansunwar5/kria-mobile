@@ -9,6 +9,7 @@ import { MONTHS, sportName } from '@/lib/homeView';
 import type { Honor } from '@/lib/badges';
 import { initials } from '@/lib/matchCard';
 import { awardSeenKey, type RewardState } from '@/lib/rewardSeen';
+import { formatIstDate } from '@/lib/streakView';
 
 /**
  * Names and monograms for the server's BADGE_KEYS (server/src/models/player.model.ts).
@@ -57,7 +58,13 @@ export interface Award {
   awardedAt?: string;
   /** The full-screen reveal's copy (reward spec C4), earned items only. */
   reveal?: { label: string; title: string; line: string; prevTarget?: number; nextTarget?: number };
+  /** Milestones: every tier of this one's kind, and the real total it counts (streak spec §6.3–6.4). */
+  ladder?: { tiers: { target: number; earned: boolean }[]; have: number; unit: MilestoneUnit };
 }
+
+export type MilestoneUnit = 'matches' | 'wins' | 'sports';
+const UNITS: MilestoneUnit[] = ['matches', 'wins', 'sports'];
+const isUnit = (k: string): k is MilestoneUnit => (UNITS as string[]).includes(k);
 
 export interface MilestoneTotals { played: number; won: number; sports: number }
 
@@ -183,29 +190,88 @@ export function knockoutAwards(wins: (Pick<Honor, 'title' | 'ref' | 'eventName' 
   }));
 }
 
+/** The real count a milestone kind tracks: "62 played", "38 won", "2 sports played". */
+export function realCount(unit: MilestoneUnit, have: number): string {
+  return unit === 'matches' ? `${have} played` : unit === 'wins' ? `${have} won` : `${plural(have, 'sport')} played`;
+}
+
 /** Career milestones from the server's achievements: earned first, then locked by how close they are. */
 export function milestoneAwards(achievements: Achievement[], totals: MilestoneTotals): Award[] {
-  // The server clamps an earned milestone's progress to its target, so show the real count.
-  const real = (kind: string): string | null =>
-    kind === 'matches' ? `${totals.played} played` : kind === 'wins' ? `${totals.won} won` : kind === 'sports' ? `${plural(totals.sports, 'sport')} played` : null;
+  const have = { matches: totals.played, wins: totals.won, sports: totals.sports };
   return achievements
     .map((a): Award => {
       const kind = a.id.split('-')[0];
       const fraction = a.target ? a.progress / a.target : 0;
+      // The server clamps an earned milestone's progress to its target, so show the real count.
+      const real = isUnit(kind) ? realCount(kind, have[kind]) : null;
       return {
         key: a.id, family: 'milestone', shape: 'coin', metal: a.earned ? 'silver' : 'locked',
         glyph: String(a.target), sub: kind.toUpperCase(), progress: a.earned ? undefined : fraction,
-        name: a.label, context: a.earned ? 'Earned' : `${a.progress} / ${a.target}`,
+        name: a.label,
+        context: a.earned ? (a.earnedAt ? formatIstDate(a.earnedAt) : 'Earned') : `${a.progress} / ${a.target}`,
         tier: a.earned ? 'Career milestone' : 'Next milestone',
         description: a.earned ? 'Counted from every match you play.' : `${a.target - a.progress} to go. Quick matches count the same as tournament ones.`,
         criteria: a.label,
-        status: { label: 'Progress', value: (a.earned && real(kind)) || `${a.progress} of ${a.target}` },
+        status: { label: 'Progress', value: (a.earned && real) || `${a.progress} of ${a.target}` },
         earned: a.earned,
         seenKeys: a.earned ? keys(awardSeenKey({ kind: 'achievement', id: a.id })) : [],
+        awardedAt: a.earned ? a.earnedAt : undefined,
         reveal: a.earned ? milestoneReveal(a, achievements) : undefined,
+        ladder: isUnit(kind)
+          ? {
+            tiers: achievements.filter((x) => x.id.split('-')[0] === kind).map((x) => ({ target: x.target, earned: x.earned })).sort((x, y) => x.target - y.target),
+            have: have[kind],
+            unit: kind,
+          }
+          : undefined,
       };
     })
     .sort((x, y) => Number(y.earned) - Number(x.earned) || (y.progress ?? 1) - (x.progress ?? 1));
+}
+
+export interface LadderRow {
+  kind: MilestoneUnit;
+  name: string;
+  real: string;
+  /** Ascending by target. */
+  coins: Award[];
+  /** The first unearned coin's key: its caption is emphasised. */
+  next: string | null;
+}
+
+const LADDER_NAMES: Record<MilestoneUnit, string> = { matches: 'Matches', wins: 'Wins', sports: 'Sports' };
+
+/** The Awards ladder: one row per kind, Matches, Wins, Sports; kinds with nothing are left out. */
+export function milestoneLadder(milestones: Award[]): LadderRow[] {
+  return UNITS.flatMap((kind) => {
+    const coins = milestones.filter((m) => m.ladder?.unit === kind).sort((x, y) => Number(x.glyph) - Number(y.glyph));
+    if (!coins.length) return [];
+    return [{ kind, name: LADDER_NAMES[kind], real: realCount(kind, coins[0].ladder!.have), coins, next: coins.find((c) => !c.earned)?.key ?? null }];
+  });
+}
+
+/** A ladder coin for a screen reader: "Play 10 matches, earned 14 Sep 2026" / "Play 100 matches, 62 of 100". */
+export function coinLabel(a: Award, dotted: boolean): string {
+  const state = a.earned ? (a.awardedAt ? `earned ${formatIstDate(a.awardedAt)}` : 'earned') : `${a.status?.value ?? a.context}`;
+  return `${a.name}, ${state}${dotted ? ', new' : ''}`;
+}
+
+const NOUN: Record<MilestoneUnit, [string, string]> = { matches: ['match', 'matches'], wins: ['win', 'wins'], sports: ['sport', 'sports'] };
+
+/** The sheet's next module: the next unearned tier above an earned one, or a locked tier itself; null at the top. */
+export function ladderNext(a: Award): { head: string; have: number; target: number; more: string } | null {
+  if (!a.ladder) return null;
+  const { tiers, have, unit } = a.ladder;
+  const self = Number(a.glyph);
+  const next = a.earned ? tiers.find((t) => t.target > self && !t.earned)?.target : self;
+  if (next === undefined) return null;
+  const gap = next - have;
+  return {
+    head: a.earned ? `Next: ${next} ${NOUN[unit][1]}` : 'Progress',
+    have,
+    target: next,
+    more: `${gap} more ${NOUN[unit][gap === 1 ? 0 : 1]}.`,
+  };
 }
 
 /** "50 matches played" / "25 wins" / "2 sports played", with the neighbouring targets of its kind. */

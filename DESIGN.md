@@ -358,7 +358,8 @@ Glassmorphism · neon glows · podium graphics · cards for every section · sol
 ## 14. Open items
 
 - [ ] **Points-rule line above group tables** — keep or move to a tooltip/info icon? (Currently shown.)
-- [ ] Milestone tiers pending backend: 10 · 50 · 100 · 250 matches; 10 · 50 · 100 wins; Runner-up title. Tracked as SERVER-GAPS #43 (with earned dates), proposed in `d:\kria\GAMIFICATION-MOTION.md` §12.
+- [x] Milestone tiers: 10 · 50 · 100 · 250 matches; 10 · 50 · 100 wins, with earned dates (SERVER-GAPS #43, built 2026-12-08).
+- [ ] Runner-up title.
 
 ---
 
@@ -366,6 +367,6 @@ Glassmorphism · neon glows · podium graphics · cards for every section · sol
 
 1. Add `constants/theme.ts` (§4.5); load Archivo (variable) + JetBrains Mono + Material Symbols.
 2. Build primitives: `Pill`, `Button`, `SectionHeader` (enforces 18 below), `Screen` (gutter 20, sectionGap 44), `StatusDot`, `ResultBadge`, `Avatar`/`AvatarStack`.
-3. Build composites: `EventCard`, `UpNextCard`, `RecentMatchRow`, `RankingList` (6 + own row), `WinRateRing`, `FlipScore` + `SwipeScoreCard`, `BottomSheet`, `AwardBadge`.
+3. Build composites: `EventCard`, `UpNextCard`, `RecentMatchRow`, `RankingList` (6 + own row), `WinRateRing`, `FlipScore` + `SwipeScoreCard`, `BottomSheet`, `AwardBadge`, `StreakSlots`.
 4. Wire screens in IA order (§3) against the endpoints in `github.md`.
 5. QA against each `.dc.html` mock: spacing 44/18, one solid orange per viewport, W/L letters present, reduced-motion paths.

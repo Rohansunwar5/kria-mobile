@@ -1,4 +1,4 @@
-import type { Achievement, CareerProfile, SportSummary } from '@/api/career';
+import type { Achievement, CareerProfile, SportSummary, Streak } from '@/api/career';
 import type { QuickMatch } from '@/api/quickMatch';
 import { buildResultMoment, viewerSide } from '@/lib/resultMoment';
 
@@ -8,7 +8,7 @@ const sum = (sport: string, played: number, decided: number, won: number): Sport
 const ach = (id: string, label: string, progress: number, target: number): Achievement => ({
   id, label, progress: Math.min(progress, target), target, earned: progress >= target,
 });
-const prof = (sports: SportSummary[], achievements: Achievement[]): CareerProfile => ({ sports, bestSport: null, achievements });
+const prof = (sports: SportSummary[], achievements: Achievement[], streak: Streak | null = null): CareerProfile => ({ sports, bestSport: null, achievements, streak });
 const match = {
   _id: 'm1', hostId: 'me', sport: 'badminton', joinCode: 'ABC123', status: 'completed', createdAt: '2026-11-27T10:00:00Z',
   sides: [
@@ -90,4 +90,40 @@ test('a viewer without a claimed slot gets null', () => {
   const guest = { ...match, sides: [{ ...match.sides[0], slots: [{ slotId: 'g', displayName: 'Guest' }] }, match.sides[1]] };
   expect(viewerSide(guest, 'me')).toBeNull();
   expect(viewerSide(match, 'p2')).toBe(1);
+});
+
+describe('streak', () => {
+  const T = true, F = false;
+  const stk = (current: number, thisWeek: boolean, weekStart = '2026-12-07'): Streak =>
+    ({ current, best: 9, weeks: [T, T, F, T, T, T, T, thisWeek], weekStart });
+  const S = sum('badminton', 12, 12, 7), S1 = sum('badminton', 13, 13, 8);
+  const win = { ...match, outcome: 'side1' } as QuickMatch;
+
+  test("the week's first match carries the streak", () => {
+    const r = buildResultMoment(prof([S], [M50(12)], stk(4, F)), prof([S1], [M50(13)], stk(5, T)), win, 'me')!;
+    expect(r.streak).toEqual({ from: 4, to: 5, weeks: [T, T, F, T, T, T, T, T] });
+  });
+  test('a second match in the same week has no streak, and the moment still plays', () => {
+    const r = buildResultMoment(prof([S], [M50(12)], stk(5, T)), prof([S1], [M50(13)], stk(5, T)), win, 'me')!;
+    expect(r.streak).toBeNull();
+    expect(r.outcome).toBe('win');
+  });
+  test('a Monday between the two reads drops the streak', () => {
+    expect(buildResultMoment(prof([S], [M50(12)], stk(4, F, '2026-11-30')), prof([S1], [M50(13)], stk(5, T)), win, 'me')!.streak).toBeNull();
+  });
+  test('a count that is not exactly one more drops only the streak', () => {
+    const r = buildResultMoment(prof([S], [M50(12)], stk(4, F)), prof([S1], [M50(13)], stk(7, T)), win, 'me')!;
+    expect(r.streak).toBeNull();
+    expect(r.decided).toEqual({ from: '12', to: '13' });
+  });
+  test('no streak from the server, no streak in the moment', () => {
+    expect(buildResultMoment(prof([S], [M50(12)]), prof([S1], [M50(13)]), win, 'me')!.streak).toBeNull();
+  });
+  test('one match that is both the 10th match and the 10th win mints the first in server order', () => {
+    const m10 = (p: number) => ach('matches-10', 'Play 10 matches', p, 10), w10 = (p: number) => ach('wins-10', 'Win 10 matches', p, 10);
+    const r = buildResultMoment(
+      prof([sum('badminton', 9, 9, 9)], [m10(9), w10(9)]), prof([sum('badminton', 10, 10, 10)], [m10(10), w10(10)]), win, 'me',
+    )!;
+    expect(r.minted?.id).toBe('matches-10');
+  });
 });

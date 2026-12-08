@@ -13,7 +13,7 @@ import { InlineError } from '@/components/ui/InlineError';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Tap } from '@/components/ui/Tap';
 import { colors, display, font, metals, radius, space } from '@/constants/theme';
-import { buildAwards, hasDot, lockedHonours, totalsFrom, type Award } from '@/lib/awardsView';
+import { buildAwards, coinLabel, hasDot, lockedHonours, milestoneLadder, totalsFrom, type Award } from '@/lib/awardsView';
 import type { Honor } from '@/lib/badges';
 import { useAwardReveal } from '@/lib/useAwardReveal';
 import { useCareer } from '@/lib/useCareer';
@@ -54,7 +54,6 @@ export default function Awards() {
   const totals = totalsFrom(career.profile?.sports ?? []);
   const a = ready ? buildAwards({ titles: record.titles, honors: record.honors, achievements: career.profile!.achievements, knockouts, totals }) : null;
   const honours = a ? [...a.honours, ...a.knockouts] : [];
-  const anyMilestone = a?.milestones.some((m) => m.earned);
   // Reward spec C3: one reveal per batch, the rest wait as "New"; opening a sheet marks it seen.
   const rv = useAwardReveal({ meId, awards: a, focused: useIsFocused(), blocked: open !== null });
   const dot = (x: Award) => hasDot(x, rv.states);
@@ -109,19 +108,33 @@ export default function Awards() {
 
         {a && a.milestones.length ? (
           <Section title="Career milestones" sub="Counted from every match you play">
-            {anyMilestone ? (
-              <View style={{ marginHorizontal: 14 - space.gutter }}><AwardGrid items={a.milestones} size={72} columns={4} onOpen={openAward} dot={dot} /></View>
-            ) : (
-              <View>
-                {a.milestones.map((m) => (
-                  <Tap key={m.key} scale={0.99} accessibilityLabel={awardLabel(m, dot(m))} onPress={() => openAward(m)} style={s.mileRow}>
-                    <BadgeWithDot award={m} size={52} dotted={dot(m)} />
-                    <Text style={s.mileName}>{m.name}</Text>
-                    <Text style={s.mileCtx}>{m.context}</Text>
-                  </Tap>
-                ))}
-              </View>
-            )}
+            {/* Streak spec §6.3: one row per kind; tiers line up across rows. */}
+            <View style={{ gap: 22 }}>
+              {milestoneLadder(a.milestones).map((row) => (
+                <View key={row.kind}>
+                  <View style={s.ladHead}>
+                    <Text style={s.ladName}>{row.name}</Text>
+                    <Text style={s.ladReal}>{row.real}</Text>
+                  </View>
+                  <View style={s.ladCoins}>
+                    {row.coins.map((c) => (
+                      <Tap key={c.key} scale={0.96} accessibilityLabel={coinLabel(c, dot(c))} onPress={() => openAward(c)} style={s.ladCoin}>
+                        <BadgeWithDot award={c} size={64} dotted={dot(c)} />
+                        <Text
+                          numberOfLines={1}
+                          adjustsFontSizeToFit
+                          minimumFontScale={0.85}
+                          maxFontSizeMultiplier={1.3}
+                          style={[s.ladCap, c.earned && { color: colors.text2 }, row.next === c.key && s.ladNext]}
+                        >
+                          {c.context}
+                        </Text>
+                      </Tap>
+                    ))}
+                  </View>
+                </View>
+              ))}
+            </View>
           </Section>
         ) : null}
 
@@ -186,8 +199,13 @@ const s = StyleSheet.create({
   section: { paddingTop: space.sectionGap, paddingHorizontal: space.gutter, gap: space.headerToContent },
   sectionTitle: { fontFamily: font.semibold, fontSize: 17, color: colors.text },
   sectionSub: { fontFamily: font.regular, fontSize: 12, lineHeight: 17, color: colors.text3 },
-  mileRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: colors.line },
-  mileName: { flex: 1, fontFamily: font.semibold, fontSize: 14, color: colors.text },
+  ladHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 10 },
+  ladName: { fontFamily: font.semibold, fontSize: 15, color: colors.text },
+  ladReal: { fontFamily: font.regular, fontSize: 12.5, color: colors.text3, fontVariant: ['tabular-nums'] },
+  ladCoins: { flexDirection: 'row' },
+  ladCoin: { width: '25%', alignItems: 'center', gap: 6, paddingTop: 6, paddingBottom: 10, paddingHorizontal: 2 },
+  ladCap: { fontFamily: font.regular, fontSize: 11.5, color: colors.text3, fontVariant: ['tabular-nums'] },
+  ladNext: { fontFamily: font.semibold, color: colors.text },
   mileCtx: { fontFamily: font.regular, fontSize: 13, color: colors.text3, fontVariant: ['tabular-nums'] },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, borderTopWidth: 1, borderTopColor: colors.line },
   titleName: { fontFamily: font.semibold, fontSize: 15, color: colors.text },

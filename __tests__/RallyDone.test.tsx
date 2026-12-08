@@ -1,7 +1,8 @@
 jest.mock('@/lib/haptics', () => ({
   haptics: { win: jest.fn(), loss: jest.fn(), tick: jest.fn(), mint: jest.fn(), award: jest.fn(), gameEnd: jest.fn(), point: jest.fn() },
 }));
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import type { Achievement, CareerProfile, SportSummary } from '@/api/career';
 import type { QuickMatch } from '@/api/quickMatch';
 import { RallyDone, RallyLive } from '@/components/room/RallyRoom';
@@ -12,7 +13,7 @@ const sum = (played: number, decided: number, won: number): SportSummary => ({
   sport: 'badminton', played, decided, won, lost: decided - won, tied: 0, noResult: played - decided, winRate: won / decided,
 });
 const ach = (id: string, label: string, progress: number, target: number): Achievement => ({ id, label, progress, target, earned: progress >= target });
-const prof = (s: SportSummary, a: Achievement[]): CareerProfile => ({ sports: [s], bestSport: null, achievements: a });
+const prof = (s: SportSummary, a: Achievement[]): CareerProfile => ({ sports: [s], bestSport: null, achievements: a, streak: null });
 const match = {
   _id: 'm1', hostId: 'me', sport: 'badminton', joinCode: 'ABC', status: 'completed', outcome: 'side1', createdAt: '2026-11-27T10:00:00Z',
   sides: [
@@ -100,5 +101,57 @@ describe('the moment arriving after the plain result (review #1)', () => {
     render(<RallyDone match={nr} moment={m} play={false} />);
     expect(screen.queryByText('first decided match')).toBeNull();
     expect(screen.getByText('no decided matches yet')).toBeTruthy();
+  });
+});
+
+describe('streak row', () => {
+  const T = true, F = false;
+  const withStreak = (base: typeof winMoment) => ({ ...base, streak: { from: 4, to: 5, weeks: [T, T, F, T, T, T, T, T] } });
+  const plain = { ...winMoment, minted: null, mintNext: null, bar: null };
+  afterEach(() => jest.useRealTimers());
+
+  it('shows the row and ticks once when this week fills', () => {
+    jest.useFakeTimers();
+    render(<RallyDone match={match} moment={withStreak(plain)} play />);
+    expect(screen.getByLabelText('5 weeks in a row. This week counts.')).toBeTruthy();
+    act(() => jest.advanceTimersByTime(1059));
+    expect(haptics.tick).not.toHaveBeenCalled();
+    act(() => jest.advanceTimersByTime(1));
+    expect(haptics.tick).toHaveBeenCalledTimes(1);
+  });
+  it('waits for the mint before filling', () => {
+    jest.useFakeTimers();
+    render(<RallyDone match={match} moment={withStreak(winMoment)} play />);
+    act(() => jest.advanceTimersByTime(1829));
+    expect(haptics.tick).toHaveBeenCalledTimes(1); // the bar reaching 100% at BEATS.pop
+    act(() => jest.advanceTimersByTime(1));
+    expect(haptics.tick).toHaveBeenCalledTimes(2);
+  });
+  it('a tap lands it with no late haptic', () => {
+    jest.useFakeTimers();
+    render(<RallyDone match={match} moment={withStreak(plain)} play />);
+    fireEvent.press(screen.getByText('Asha & Ravi win 2–1'));
+    act(() => jest.advanceTimersByTime(3000));
+    expect(haptics.tick).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('5 weeks in a row. This week counts.')).toBeTruthy();
+  });
+  it('is absent without a streak', () => {
+    render(<RallyDone match={match} moment={plain} play />);
+    expect(screen.queryByText('This week counts.', { includeHiddenElements: true })).toBeNull();
+  });
+  // The row's label says it all; the rolling number inside must not be a second stop.
+  it('is one stop for a screen reader', () => {
+    render(<RallyDone match={match} moment={withStreak(plain)} play={false} />);
+    const row = screen.getByLabelText('5 weeks in a row. This week counts.');
+    expect(within(row).queryByLabelText('5')).toBeNull();
+    expect(within(row).getByLabelText('5', { includeHiddenElements: true })).toBeTruthy();
+  });
+  // Beside the 188px strip a 360dp phone leaves ~116px; the words must shrink there, not cut off.
+  it('lets the headline shrink to fit a narrow phone', () => {
+    render(<RallyDone match={match} moment={withStreak(plain)} play={false} />);
+    const words = screen.getByText(/weeks in a row/, { includeHiddenElements: true });
+    expect(words.props.adjustsFontSizeToFit).toBe(true);
+    expect(words.props.numberOfLines).toBe(1);
+    expect(StyleSheet.flatten(words.props.style)).toMatchObject({ flexShrink: 1 });
   });
 });

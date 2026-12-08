@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kria streak and ladder</title>
+<meta name="claude:search" content="An interactive preview of two player-app features before they are built: a weekly play streak and a milestone ladder with earned dates. A dark phone frame shows Profile, Home, Awards, the award sheet and the match-result moment, with a timeline of each motion, a reduced-motion switch and replay. All names and numbers are sample data.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..100,400..800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0&icon_names=calendar_month,check,chevron_left,home,leaderboard,military_tech,person,replay,trending_up,vibration&display=block">
+<style>
+/* VOICE work: a design preview for the Kria player app, shown to its owner before building
+   IDEA the app's own dark screen in a phone, beside the timeline that plays along
+   PICTURE the phone (390×844) showing each new screen; the week-slot row is the new mark
+   COLOUR Kria tokens: bg #0B0B0D, ink #F5F5F5, accent #FF5A1F (one solid orange per view), metal ramps
+   TYPE Archivo condensed 800 (the app's display cut) + Archivo
+   LAYOUT laptop: screen list | phone | timeline panel; 720px: phone + panel; phone: stacked */
+:root{color-scheme:dark;--page:#08080A;--bg:#0B0B0D;--s1:#151518;--s2:#1D1D21;--s3:#2A2A30;--line:#18181B;--line2:#26262B;--text:#F5F5F5;--t2:#C6C6CC;--t3:#92929A;--t4:#6E6E76;--acc:#FF5A1F;--accTint:rgba(255,90,31,.16);--accInk:#FF7A45;--lip:#B8411A;--lossTint:rgba(240,68,82,.14);--lossInk:#F26B76}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--page)}
+body{color:var(--text);font:15px/1.5 Archivo,system-ui,sans-serif;margin:0;overflow-x:clip}
+button{font-family:inherit;color:inherit;cursor:pointer}
+button:focus-visible,.it:focus-visible{outline:2px solid var(--accInk);outline-offset:2px}
+.band{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.disp{font-family:Archivo;font-stretch:62%;font-variation-settings:'wdth' 62;font-weight:800;line-height:.9;font-variant-numeric:tabular-nums}
+.ms{font-family:'Material Symbols Outlined';font-weight:normal;font-style:normal;font-size:24px;line-height:1;letter-spacing:normal;text-transform:none;white-space:nowrap;font-feature-settings:'liga';-webkit-font-smoothing:antialiased;display:inline-block}
+.mut{color:var(--t3)}
+.top{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:flex-end;justify-content:space-between;padding-block:28px 22px}
+.top h1{font-size:clamp(40px,6vw,56px);margin:0}
+.top p{margin:10px 0 0;color:var(--t3);max-width:64ch}
+.ctl{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.sw{display:flex;align-items:center;gap:10px;background:var(--s1);border:1px solid var(--line2);border-radius:999px;padding:6px 14px 6px 6px;font-size:14px;min-height:44px}
+.sw i{width:40px;height:24px;border-radius:12px;background:var(--s3);position:relative;transition:background .16s}
+.sw i::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--text);transition:transform .16s}
+.sw[aria-checked=true] i{background:var(--acc)}
+.sw[aria-checked=true] i::after{transform:translateX(16px)}
+.rp{display:flex;align-items:center;gap:6px;background:var(--acc);color:#0B0B0D;border:0;border-radius:999px;padding:9px 16px 9px 12px;font-weight:700;font-size:14px;min-height:44px}
+.wrap{display:grid;grid-template-columns:250px 414px minmax(0,1fr);gap:28px;align-items:start;padding-bottom:40px}
+.list{display:flex;flex-direction:column;gap:6px}
+.list .it{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;align-items:center;text-align:left;background:none;border:1px solid transparent;border-radius:14px;padding:10px 12px;cursor:pointer}
+.list .it:hover{background:var(--s1)}
+.list .it.on{background:var(--s1);border-color:var(--line2)}
+.it .n{color:var(--t4);font-weight:700}
+.it b{display:block;font-weight:600;font-size:15px}
+.it small{display:block;color:var(--t3);font-size:12.5px}
+.stage{width:100%;display:flex;flex-direction:column;align-items:center}
+.pbox{--k:1;width:calc(414px*var(--k));height:calc(868px*var(--k));position:relative}
+.phone{position:absolute;left:0;top:0;width:414px;height:868px;transform:scale(var(--k));transform-origin:0 0;background:#000;border-radius:58px;padding:12px;box-shadow:0 0 0 1px #2c2c33,inset 0 0 0 1px #1a1a1f}
+.scr{position:relative;width:390px;height:844px;border-radius:46px;overflow:hidden;background:var(--bg);color:var(--text);-webkit-user-select:none;user-select:none}
+.scr::before{content:'';position:absolute;top:11px;left:50%;width:122px;height:35px;margin-left:-61px;border-radius:18px;background:#000;z-index:9}
+.hbar{display:flex;align-items:center;gap:8px;justify-content:center;margin-top:14px;min-height:28px;font-size:14px;color:var(--t3)}
+.hbar.f{animation:fl 1.4s ease-out}
+@keyframes fl{0%{color:var(--accInk)}100%{color:var(--t3)}}
+.panel{display:flex;flex-direction:column;gap:16px}
+.panel h2{font-size:40px;margin:0}
+.card{background:var(--s1);border:1px solid var(--line2);border-radius:18px;padding:16px 18px}
+.card>b{display:block;font-weight:600;margin-bottom:8px}
+.ch{display:flex;justify-content:space-between;align-items:baseline}
+.ch b{font-weight:600}
+.card p{margin:0;color:var(--t2);font-size:14px;overflow-wrap:anywhere}
+.pseg{display:inline-flex;background:var(--s1);border:1px solid var(--line2);border-radius:12px;padding:3px;gap:2px;flex-wrap:wrap}
+.pseg button{background:none;border:0;border-radius:9px;padding:9px 12px;font-size:14px;color:var(--t3)}
+.pseg button.on{background:var(--s3);color:var(--text)}
+.ck{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px;color:var(--t2)}
+.ck input{width:18px;height:18px;accent-color:#FF5A1F}
+.hint{font-size:14px;color:var(--t3);margin:8px 0 0}
+.track{position:relative;height:34px;margin:10px 6px 4px}
+.track .ln{position:absolute;left:0;right:0;top:16px;height:2px;background:var(--line2)}
+.track .dot{position:absolute;top:11px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--s3)}
+.track .dot.on{background:var(--acc)}
+.track .ph{position:absolute;top:3px;left:0;width:2px;height:28px;margin-left:-1px;background:var(--text)}
+.beats,.hlog{list-style:none;margin:0;padding:0}
+.beats li{display:grid;grid-template-columns:70px minmax(0,1fr);gap:10px;padding:8px 0;border-top:1px solid var(--line2);color:var(--t3);font-size:14px}
+.beats li.on{color:var(--text)}
+.beats .t{color:var(--t4);font-variant-numeric:tabular-nums;white-space:nowrap}
+.beats li.on .t{color:var(--accInk)}
+.beats .h{display:block;color:var(--accInk);font-size:13px;margin-top:2px}
+.hlog li{font-size:14px;color:var(--t2);padding:3px 0}
+.foot{color:var(--t4);font-size:13px;padding-bottom:32px}
+/* app chrome */
+.sb{height:47px;display:flex;align-items:center;justify-content:space-between;padding:6px 26px 0 34px;font-size:15px;font-weight:600;position:relative;z-index:10}
+.smp{font-size:10.5px;font-weight:600;color:var(--t3);background:var(--bg);border:1px solid var(--line2);border-radius:99px;padding:1px 7px;position:absolute;left:50%;top:52px;transform:translateX(-50%)}
+.view{position:absolute;top:47px;left:0;right:0;bottom:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+.view::-webkit-scrollbar{display:none}
+.view.tabs{bottom:88px}
+.tb{position:absolute;left:12px;right:12px;bottom:22px;height:62px;border-radius:24px;background:var(--s1);border:1px solid #24242A;display:flex;justify-content:space-around;align-items:center;z-index:4}
+.tb span{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;color:#85858D}
+.tb .on{color:var(--text)}
+.tb .on i{color:var(--acc)}
+.nav{display:flex;align-items:center;gap:8px;padding:8px 18px 8px 10px;min-height:56px}
+.nav b{display:block;font-weight:600;font-size:16px}
+.nav small{color:var(--t3);font-size:12px}
+.st{margin-left:auto;font-size:12px;color:var(--t3);display:flex;gap:6px;align-items:center;white-space:nowrap}
+.st i{width:7px;height:7px;border-radius:50%;background:var(--t3)}
+.pad{padding:0 20px 28px}
+.ptitle{font-size:40px;margin:8px 20px 0}
+.sec{padding:34px 20px 0}
+.sec>h3{font-size:19px;font-weight:600;margin:0 0 4px}
+.sec>p{margin:0 0 6px;color:var(--t3);font-size:13px}
+/* week slots: the new mark */
+.slots{--g:6px;position:relative;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:var(--g);height:36px}
+.slots .run{position:absolute;top:0;bottom:0;border-radius:18px;background:var(--accTint);left:calc((100% + var(--g))/8*var(--a));width:calc((100% + var(--g))/8*var(--l) - var(--g))}
+.cell{position:relative;display:flex;align-items:center;justify-content:center}
+.cell i{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal}
+.cell .ms{font-size:18px}
+.c-on i{color:var(--accInk)}
+.c-past i{background:var(--accTint);color:var(--accInk)}
+.c-cur i{background:var(--acc);color:#0B0B0D}
+.c-open i{border:1.5px dashed var(--t4)}
+.c-off i::after{content:'';width:6px;height:6px;border-radius:50%;background:var(--s3)}
+.slots.sm{--g:4px;height:26px}
+.sm .cell i{width:20px;height:20px}
+.sm .cell .ms{font-size:13px}
+.sm .c-open i{border-width:1.25px}
+.sm .c-off i::after{width:4px;height:4px}
+.slab{display:flex;justify-content:space-between;font-size:12px;color:var(--t4);margin-top:8px}
+.skh{display:flex;align-items:flex-end;gap:14px;margin:14px 0 20px}
+.big{font-size:76px;line-height:.78}
+.skh b{display:block;font-weight:600;font-size:16px}
+.skh small{display:block;color:var(--t3);font-size:13px;margin-top:3px}
+.sline{margin:14px 0 0;color:var(--t2);font-size:14px}
+/* profile */
+.idn{display:flex;gap:16px;align-items:center;padding:16px 20px 0}
+.ava{width:84px;height:84px;border-radius:50%;background:var(--s2);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:24px;flex:none}
+.idn b{font-size:36px;display:block}
+.idn small{color:var(--t3);font-size:13px}
+.strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:24px 20px 0}
+.strip div{padding-left:14px;border-left:1px solid var(--line2)}
+.strip div:first-child{padding-left:0;border:0}
+.strip b{display:block;font-size:32px}
+.strip small{color:var(--t3);font-size:12px}
+.rings{display:flex;gap:18px;margin-top:14px}
+.rings span{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:var(--t3)}
+/* result */
+.res{padding-top:18px}
+.chip{display:inline-flex;align-items:center;justify-content:center;min-width:32px;height:28px;padding:0 9px;border-radius:9px;font-weight:700;font-size:14px}
+.chip.w{background:var(--accTint);color:var(--accInk)}
+.chip.l{background:var(--lossTint);color:var(--lossInk)}
+.h64{font-size:58px;margin:12px 0 0;font-weight:800}
+.games{margin-top:20px}
+.g{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px}
+.g span{color:var(--t3)}
+.g b{font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:22px}
+.tile{padding:2px 0 2px 12px;border-left:1px solid var(--line2)}
+.tile:first-child{padding-left:0;border:0}
+.tile small{display:block;font-size:12px;color:var(--t3);white-space:nowrap}
+.tile .n{display:block;font-size:34px;margin:8px 0 6px;line-height:1;height:1em;white-space:nowrap}
+.rd{display:inline-block;height:1em;overflow:hidden;vertical-align:top}
+.rd .col{display:flex;flex-direction:column}
+.rd .col span{height:1em;line-height:1em}
+.prog{margin-top:22px}
+.pl{display:flex;justify-content:space-between;font-size:13px;color:var(--t2);margin-bottom:9px}
+.pl b{font-weight:600;color:var(--text);display:inline-block;height:1em;line-height:1em;vertical-align:-1px}
+.bar{height:6px;border-radius:3px;background:var(--line2);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:3px;background:var(--acc)}
+.mint{display:flex;gap:16px;align-items:center;margin-top:20px}
+.cw{position:relative;width:96px;height:96px;flex:none}
+.cw>div{position:absolute;inset:0}
+.earned{clip-path:inset(100% 0 0 0)}
+.mint small{display:block;font-size:12.5px;font-weight:600}
+.mint .mt{display:block;font-size:28px;margin:6px 0 5px}
+.rstk{display:flex;gap:16px;align-items:center;margin-top:22px}
+.rstk .slots{width:188px;flex:none}
+.rstk b{display:block;font-size:24px;line-height:1;white-space:nowrap}
+.rstk small{display:block;color:var(--t3);font-size:12.5px;margin-top:6px}
+.credit{display:flex;gap:10px;align-items:flex-start;margin-top:20px;color:var(--t2);font-size:13.5px;line-height:1.45}
+.credit p{margin:0}
+.acc{color:var(--acc)}
+/* awards ladder */
+.lad{padding:18px 0 6px;border-bottom:1px solid var(--line)}
+.lh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+.lh b{font-weight:600;font-size:15px}
+.lh small{color:var(--t3);font-size:12.5px}
+.lg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}
+.lc{background:none;border:0;padding:6px 0 10px;display:flex;flex-direction:column;align-items:center;gap:6px;border-radius:14px}
+.lc:hover{background:var(--s1)}
+.lc small{font-size:11.5px;color:var(--t3);white-space:nowrap}
+.lc.e small{color:var(--t2)}
+.lc.nx small{color:var(--text);font-weight:600}
+/* sheet */
+.ov{position:absolute;inset:0;z-index:6}
+.scrimbg{position:absolute;inset:0;background:rgba(0,0,0,.62)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--s1);border-radius:28px 28px 0 0;padding:10px 20px 34px;border-top:1px solid var(--line2)}
+.hdl{display:block;width:40px;height:5px;border-radius:3px;background:var(--s3);margin:0 auto 16px}
+.sbadge{display:flex;justify-content:center}
+.stier{display:block;text-align:center;font-weight:600;font-size:12.5px;margin-top:12px}
+.sname{display:block;text-align:center;font-size:32px;margin:6px 0 0}
+.sdesc{text-align:center;color:var(--t3);font-size:14px;margin:8px 0 0}
+.ladr{display:flex;justify-content:center;gap:10px;margin:18px 0 8px}
+.ladr span{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11.5px;color:var(--t3);padding:6px 6px 4px;border-radius:14px}
+.ladr .cur{background:var(--s2);color:var(--text)}
+.kv{display:flex;justify-content:space-between;padding:12px 0;border-top:1px solid var(--line2);font-size:14px}
+.kv span{color:var(--t3)}
+.kv b{font-weight:600}
+.nxm{padding-top:14px;border-top:1px solid var(--line2)}
+.nxm small{display:block;color:var(--t3);font-size:13px;margin-top:9px}
+/* home */
+.hm{display:flex;gap:18px;align-items:center;margin-top:24px}
+.hm b{display:block;font-size:34px;margin:6px 0}
+.nudge{margin-top:22px;padding:14px 16px 16px;border-radius:18px;background:var(--s1);display:flex;flex-direction:column;gap:12px}
+.nudge p{margin:0;font-size:14px;color:var(--t2)}
+.upn{margin-top:28px;padding:16px 18px;border-radius:18px;background:var(--s1)}
+.upn small{color:var(--t3);font-size:12px}
+.upn b{display:block;font-size:16px;font-weight:600;margin-top:4px}
+@media(max-width:1180px){.wrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.list{grid-column:1/-1;flex-direction:row;flex-wrap:wrap}.list .it{flex:1 1 180px}}
+@media(max-width:760px){.wrap{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+
+<header class="band top">
+  <div>
+    <h1 class="disp">Kria streak and ladder</h1>
+    <p>Gaps #43 and #44 before they're built: the weekly play streak on Profile, Home and the match result, and the milestone ladder with earned dates on Awards. Tap a coin on Awards to open its sheet. Every name and number is sample data.</p>
+  </div>
+  <div class="ctl">
+    <button class="sw" id="rm" role="switch" aria-checked="false"><i></i>Reduced motion</button>
+    <button class="rp" id="replay"><span class="ms">replay</span>Replay</button>
+  </div>
+</header>
+
+<main class="band wrap">
+  <nav class="list" id="list" aria-label="Screens"></nav>
+  <div class="stage" id="stage">
+    <div class="pbox" id="pbox"><div class="phone"><div class="scr" id="scr"></div></div></div>
+    <div class="hbar" id="hap"><span class="ms">vibration</span>Haptics appear here as they fire</div>
+  </div>
+  <section class="panel">
+    <div><h2 class="disp" id="mname"></h2><p class="mut" id="mmeta" style="margin:8px 0 0"></p></div>
+    <div id="mctl"></div>
+    <div class="card"><div class="ch"><b>Timeline</b><span class="mut" id="ttl"></span></div><div class="track" id="track"></div><ol class="beats" id="beats"></ol></div>
+    <div class="card"><b>Haptics fired</b><ol class="hlog" id="hlog"></ol></div>
+    <div class="card"><b>Data behind it</b><p id="mdata"></p></div>
+  </section>
+</main>
+<p class="band foot">Weeks run Monday to Sunday in Asia/Kolkata (decided 27 Nov). Only this week's slot is ever solid orange, so each screen keeps one solid orange. Badges are drawn by the same port of AwardBadge.tsx as the reward preview; springs use the spec's tokens. Haptics can't play in a browser, so they're shown as labels.</p>
+
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+let RM=false;try{RM=matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}
+const EASE={std:'cubic-bezier(.2,0,0,1)',enter:'cubic-bezier(.05,.7,.1,1)',exit:'cubic-bezier(.3,0,.8,.15)'};
+let LIN=false;try{LIN=CSS.supports('animation-timing-function','linear(0, 1)')}catch(e){}
+function spring(k,c,fb){let x=0,v=0,last=0;const dt=1/1000,xs=[];for(let t=0;t<2;t+=dt){v+=(-k*(x-1)-c*v)*dt;x+=v*dt;xs.push(x);if(Math.abs(x-1)>.002||Math.abs(v)>.02)last=t}
+  const n=Math.max(1,Math.round(last/dt)),N=48,p=[];for(let i=0;i<=N;i++)p.push(i===N?'1':xs[Math.min(xs.length-1,Math.round(i*n/N))].toFixed(4));
+  return{d:Math.round(last*1000),e:LIN?`linear(${p.join(',')})`:fb}}
+const SP={snappy:spring(400,32,'cubic-bezier(.2,.9,.3,1)'),bouncy:spring(220,17,'cubic-bezier(.3,1.5,.6,1)'),gentle:spring(170,26,'cubic-bezier(.2,.8,.2,1)'),fill:spring(180,19,'cubic-bezier(.3,1.2,.5,1)')};
+
+/* run control: every timer and animation of a replay */
+let anims=[],pend=[],playing=false,t0=0,cur=null;
+const stop=()=>{anims.forEach(a=>{try{a.cancel()}catch(e){}});anims=[];pend.forEach(p=>clearTimeout(p.id));pend=[]};
+const at=(ms,fn)=>{if(RM||ms<=0){fn();return}const o={fn};o.id=setTimeout(()=>{pend=pend.filter(q=>q!==o);fn()},ms);pend.push(o)};
+const skip=()=>{for(let g=0;g<80&&pend.length;g++){const p=pend.shift();clearTimeout(p.id);p.fn()}anims.forEach(a=>{try{a.finish()}catch(e){}})};
+function an(el,kf,o={}){if(!el)return null;const d=o.d??220,e=o.e??EASE.std,delay=o.delay??0;
+  if(RM){const last=Object.assign({},kf[kf.length-1]);delete last.opacity;delete last.offset;
+    if(Object.keys(last).length)el.animate([last,last],{duration:1,fill:'forwards'});
+    const ops=kf.filter(k=>'opacity' in k);
+    if(ops.length>1){const a=el.animate([{opacity:ops[0].opacity},{opacity:ops[ops.length-1].opacity}],{duration:160,fill:'both'});anims.push(a);return a}
+    return null}
+  const a=el.animate(kf,{duration:d,easing:e,delay,fill:'both'});anims.push(a);return a}
+const rise=(el,o)=>an(el,[{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],o);
+const fade=(el,o)=>an(el,[{opacity:0},{opacity:1}],o);
+let HL=[];
+function hap(kind){const t=Math.round(performance.now()-t0);HL.unshift(`${kind} · ${t} ms`);const h=$('#hap');h.innerHTML=`<span class="ms">vibration</span>Haptic: ${kind}`;h.classList.remove('f');void h.offsetWidth;h.classList.add('f');renderLog()}
+const renderLog=()=>{$('#hlog').innerHTML=HL.slice(0,6).map(x=>`<li>${x}</li>`).join('')||'<li class="mut">None on this screen</li>'};
+
+/* AwardBadge port: coins only are needed here */
+const METAL={silver:{hi:'#FFFFFF',light:'#E3E7EC',base:'#A9AFB7',dark:'#676D76',deep:'#33373D',en:['#1F242B','#0A0C0F'],glow:'rgba(227,231,236,0.26)'},
+  locked:{hi:'#6A6A72',light:'#55555D',base:'#3A3A42',dark:'#2A2A30',deep:'#18181B',en:['#17171A','#0E0E10'],glow:'rgba(0,0,0,0)'}};
+const FONT=`font-family="Archivo" font-weight="800" style="font-stretch:62%;font-variation-settings:'wdth' 62"`;
+let bid=0;
+function coin({metal,S,glyph,sub}){const id='b'+(++bid),M=METAL[metal],locked=metal==='locked',small=S<64,subT=S>=96&&sub?sub:'';
+  const md=S,rimW=md*(small?.1:.075),grooveW=Math.max(1,md*.016),hair=md*.045,hairW=Math.max(1,md*.009),e=rimW+grooveW,fi=small?e:e+hair+hairW;
+  const u=s=>`url(#${id}${s})`,st=(of,c,op)=>`<stop offset="${of}" stop-color="${c}"${op!=null?` stop-opacity="${op}"`:''}/>`,lin=(n,s)=>`<linearGradient id="${id}${n}" x1="0" y1="0" x2="${n==='rim'?1:0}" y2="1">${s}</linearGradient>`;
+  const circ=(ins,fill)=>`<circle cx="${S/2}" cy="${S/2}" r="${S/2-ins}" fill="${fill}"/>`;
+  const fw=S-fi*2,k=subT?.8:1,len=glyph.length,tS=fw*(len<=2?.62:len===3?.46:.36)*k,sS=Math.max(7,fw*.1),gap=fw*.04,main=tS*.69,top=S/2-(main+(subT?gap+sS*.72:0))/2;
+  return`<svg width="${S}" height="${S}" viewBox="0 0 ${S} ${S}" aria-hidden="true"><defs>`+
+    lin('rim',[[0,M.hi],[.14,M.light],[.32,M.base],[.5,M.dark],[.58,M.deep],[.68,M.dark],[.82,M.base],[1,M.light]].map(([a,c])=>st(a,c)).join(''))+
+    lin('shade',st(0,'#fff',.16)+st(1,'#000',.24))+lin('groove',st(0,M.deep)+st(1,M.dark))+lin('hair',st(0,M.light)+st(1,M.dark))+
+    `<radialGradient id="${id}enamel" cx=".5" cy=".14" r="1" fx=".5" fy=".14">${st(0,M.en[0])+st(.72,M.en[1])}</radialGradient>`+
+    `<radialGradient id="${id}glow" cx=".5" cy=".5" r=".58">${st(0,M.glow)+st(1,M.glow,0)}</radialGradient>`+
+    `<radialGradient id="${id}gloss" cx=".28" cy="0" r="1" fx=".28" fy="0">${st(0,'#fff',locked?.07:.28)+st(.4,'#fff',locked?.02:.05)+st(.56,'#fff',0)}</radialGradient>`+
+    lin('ink',locked?st(0,'#6E6E76')+st(1,'#44444C'):st(0,M.hi)+st(.36,M.light)+st(.66,M.base)+st(1,M.dark))+`</defs>`+
+    circ(0,u('rim'))+circ(0,u('shade'))+circ(rimW,u('groove'))+circ(e,u('enamel'))+(small?'':circ(e+hair,u('hair'))+circ(fi,u('enamel')))+circ(fi,u('glow'))+
+    `<text x="${S/2}" y="${top+main}" fill="${u('ink')}" ${FONT} font-size="${tS}" text-anchor="middle">${glyph}</text>`+
+    (subT?`<text x="${S/2}" y="${top+main+gap+sS*.72}" fill="${u('ink')}" font-family="Archivo" font-weight="700" font-size="${sS}" letter-spacing="${sS*.16}" text-anchor="middle">${subT}</text>`:'')+
+    circ(0,u('gloss'))+'</svg>'}
+
+/* number roll */
+function roll(from,to){const up=parseFloat(to)>=parseFloat(from);return[...to].map((ch,i)=>{const f=from[i];
+  if(!/\d/.test(ch)||!/\d/.test(f||'')||ch===f)return`<span>${ch}</span>`;const a=+f,b=+ch;let s0,s1;
+  if(up){s0=a;s1=b>a?b:b+10}else{s0=a+10;s1=b<a?b+10:b}
+  return`<span class="rd" data-s0="${s0}" data-s1="${s1}"><span class="col" style="transform:translateY(${-s0}em)">${'01234567890123456789'.split('').map(d=>`<span>${d}</span>`).join('')}</span></span>`}).join('')}
+const rollGo=(el,delay)=>$$('.rd',el).forEach(r=>an($('.col',r),[{transform:`translateY(${-r.dataset.s0}em)`},{transform:`translateY(${-r.dataset.s1}em)`}],{d:520,e:EASE.std,delay}));
+
+/* phone chrome */
+const SB=`<div class="sb"><span>9:41</span><svg width="68" height="12" viewBox="0 0 68 12" aria-hidden="true"><g fill="#F5F5F5"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/><path d="M29 4.2a10 10 0 0 1 13 0l-1.5 1.6a7.8 7.8 0 0 0-10 0zM32 7.2a5.6 5.6 0 0 1 7 0l-1.6 1.6a3.4 3.4 0 0 0-3.8 0zM35.5 10l1.6 1.6l-1.6 .4l-1.6-.4z"/><rect x="45" y="1" width="20" height="10" rx="3" fill="none" stroke="#F5F5F5" stroke-opacity=".5"/><rect x="47" y="3" width="15" height="6" rx="1.5"/></g></svg><span class="smp">Sample data</span></div>`;
+const TABS=[['home','Home'],['calendar_month','Events'],['leaderboard','Compete'],['military_tech','Awards'],['person','Profile']];
+const tabbar=a=>`<nav class="tb">${TABS.map(([i,l],k)=>`<span class="${k===a?'on':''}"><i class="ms">${i}</i>${l}</span>`).join('')}</nav>`;
+
+/* sample streaks: weeks oldest → this week; 1 played, 0 missed; this week 'on' or 'open' */
+const WEEKS={played:{w:[1,1,0,1,1,1,1,'on'],current:5,best:9,line:'This week counts.'},
+  open:{w:[1,1,0,1,1,1,1,'open'],current:4,best:9,line:'This week is open until Sunday.'},
+  over:{w:[1,1,1,1,1,0,0,'open'],current:0,best:9,line:'Play a match this week to start a new streak.'}};
+function runOf(w){const end=w[7]==='on'?7:6;let a=end;while(a>=0&&(a===7||w[a]===1))a--;return{a:a+1,end,len:end-a}}
+function slots(w,sm){const r=runOf(w);
+  const cells=w.map((x,i)=>{const c=i===7?(x==='on'?'c-cur':'c-open'):x!==1?'c-off':(i>=r.a&&i<=r.end?'c-on':'c-past');
+    return`<span class="cell ${c}"><i>${c==='c-off'||c==='c-open'?'':'<span class="ms">check</span>'}</i></span>`}).join('');
+  return`<div class="slots${sm?' sm':''}">${r.len>1?`<i class="run" style="--a:${r.a};--l:${r.len}"></i>`:''}${cells}</div>`}
+const weeksWord=n=>n===1?'week':'weeks';
+
+/* 1 · Profile streak */
+const ring=(p,l)=>{const C=2*Math.PI*30;return`<span><svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="30" fill="none" stroke="#26262B" stroke-width="5"/><circle cx="36" cy="36" r="30" fill="none" stroke="#C6C6CC" stroke-width="5" stroke-linecap="round" stroke-dasharray="${C*p} ${C}" transform="rotate(-90 36 36)"/><text x="36" y="42" fill="#F5F5F5" text-anchor="middle" ${FONT} font-size="20">${Math.round(p*100)}%</text></svg>${l}</span>`};
+const profile={id:'profile',name:'Profile streak',tier:'Static',total:()=>600,
+  data:'GET /player/career/:id → new streak { current, best, weeks[8] } (gap #44), built from the per-match records the career figures already use. A week counts with one played match, tournament or quick; no-result counts, cancelled doesn\'t. current stays alive until this week ends. Shown on your own Profile only.',
+  controls:v=>`<div class="pseg" data-k="w">${[['played','Played this week'],['open','Week still open'],['over','Starting over']].map(([k,l])=>`<button data-v="${k}" class="${k===v.w?'on':''}">${l}</button>`).join('')}</div><p class="hint">Weekly, not daily: racket sports and cricket aren't daily habits. No freezes, repairs or reminders.</p>`,
+  beats:()=>[{t:0,w:'Section rises in with the page (enter, 220 ms)'},{t:0,w:'Week slots fade in, 40 ms apart'},{t:600,w:'Settled. Profile never celebrates; the result moment does.'}],
+  render(v){const S=WEEKS[v.w];
+    return SB+`<div class="view tabs"><div class="idn"><span class="ava">AN</span><div><b class="disp">Asha Nair</b><small>Badminton · ranked #8</small></div></div>
+      <div class="strip"><div><b class="disp">62</b><small>Matches</small></div><div><b class="disp">38</b><small>Wins</small></div><div><b class="disp">4</b><small>Tournaments</small></div></div>
+      <div class="sec" id="stk"><h3>Weekly streak</h3>
+        <div class="skh"><span class="disp big">${S.current}</span><span><b>${weeksWord(S.current)} in a row</b><small>Best ${S.best} weeks</small></span></div>
+        ${slots(S.w)}<div class="slab"><span>Week of 19 Oct</span><span>This week</span></div><p class="sline">${S.line}</p></div>
+      <div class="sec"><h3>Analytics</h3><div class="rings">${ring(.615,'All sports')}${ring(.65,'Badminton')}${ring(.5,'Table tennis')}</div></div></div>`+tabbar(4)},
+  play(s){rise($('#stk',s),{d:220,e:EASE.enter});$$('#stk .cell',s).forEach((c,i)=>fade(c,{d:220,delay:Math.min(i,5)*40}))}};
+
+/* 2 · Result moment with the streak line */
+const RES={win:{head:'Asha &amp; Ravi win 2–1',chip:['w','W'],g:['21–17','18–21','21–15'],wr:['58.3%','61.5%']},
+  loss:{head:'Meera &amp; Dev win 2–1',chip:['l','L'],g:['17–21','21–18','15–21'],wr:['58.3%','53.8%']}};
+const result={id:'result',name:'Match result',tier:'Moment',
+  total:v=>v.aw?2400:1200,
+  data:'The career profile the room already loads before the match and again on completion (reward spec §7), now carrying streak. The line shows only when this week went from open to played between the two, so it never claims a week the server didn\'t count. Later matches in the same week show no streak line.',
+  controls:v=>`<div class="pseg" data-k="o">${[['win','Win'],['loss','Loss']].map(([k,l])=>`<button data-v="${k}" class="${k===v.o?'on':''}">${l}</button>`).join('')}</div>`+
+    `<label class="ck"><input type="checkbox" id="fw"${v.fw?' checked':''}>The week's first match (the streak line shows)</label><label class="ck"><input type="checkbox" id="aw"${v.aw?' checked':''}>The player's 50th match (earns a milestone)</label>`,
+  beats(v){const T=v.aw?1750:980,w=v.o==='win',b=[{t:0,w:'Result letter and headline rise in',h:w?'notification Success':'impact Soft'},{t:120,w:'Game rows enter, 40 ms apart'},{t:360,w:'Tiles fade in; win rate and decided roll'},{t:880,w:v.aw?'Bar fills 49 → 50 of 50':'Bar fills 38 → 39 of 50'}];
+    if(v.aw)b.push({t:1100,w:'Bar reaches 100%: one pop',h:'impact Light'},{t:1150,w:'Coin mint fills (520 ms)'},{t:1670,w:'Mint done: one sweep',h:'impact Medium'});
+    if(v.fw)b.push({t:T,w:'Streak row rises in; this week dashed'},{t:T+80,w:'This week\'s slot fills and joins the run; 4 → 5 rolls',h:'impact Light'});
+    return b.concat({t:v.aw?2400:1200,w:'Settled'})},
+  render(v){const d=RES[v.o],aw=v.aw;
+    return SB+`<div class="view"><div class="nav"><span class="ms">chevron_left</span><div><b>Quick match</b><small>Badminton doubles · best of 3</small></div><span class="st"><i></i>Completed</span></div><div class="pad res">
+      <div class="hl"><span class="chip ${d.chip[0]}">${d.chip[1]}</span><h2 class="disp h64">${d.head}</h2></div>
+      <div class="games">${d.g.map((s,i)=>`<div class="g"><span>Game ${i+1}</span><b>${s}</b></div>`).join('')}</div>
+      <div class="tiles"><div class="tile"><small>Win rate</small><b class="disp n">${roll(...d.wr)}</b><small>was ${d.wr[0]}</small></div>
+        <div class="tile"><small>Decided</small><b class="disp n">${roll('12','13')}</b><small>+1 this match</small></div>
+        <div class="tile"><small>Next</small><b class="disp n">${aw?'50 more':'11 more'}</b><small>to ${aw?100:50} matches</small></div></div>
+      <div class="prog"><div class="pl"><span>Play 50 matches</span><span><b>${roll(aw?'49':'38',aw?'50':'39')}</b> of 50</span></div><div class="bar"><i style="width:${aw?100:78}%"></i></div></div>
+      ${aw?`<div class="mint"><div class="cw"><div>${coin({metal:'locked',S:96,glyph:'50',sub:'MATCHES'})}</div><div class="earned">${coin({metal:'silver',S:96,glyph:'50',sub:'MATCHES'})}</div></div><div><small style="color:${METAL.silver.base}">Milestone · earned in this match</small><b class="disp mt">50 matches played</b><small class="mut" style="font-weight:400">Next: 100.</small></div></div>`:''}
+      ${v.fw?`<div class="rstk">${slots(WEEKS.played.w,true)}<div><b class="disp">${roll('4','5')} weeks in a row</b><small>This week counts.</small></div></div>`:''}
+      <div class="credit"><span class="ms acc">trending_up</span><p>Result added to the careers of the 4 claimed players.</p></div></div></div>`},
+  play(s,v){const aw=v.aw,T=aw?1750:980;rise($('.hl',s),SP.gentle);at(0,()=>hap(v.o==='win'?'notification Success':'impact Soft'));
+    $$('.g',s).forEach((g,i)=>rise(g,{d:220,e:EASE.enter,delay:120+i*40}));
+    rise($('.tiles',s),{d:220,e:EASE.enter,delay:360});rollGo($('.tiles',s),360);
+    fade($('.prog',s),{d:220,delay:700});rollGo($('.prog',s),880);
+    const fi=$('.bar i',s);
+    if(aw){an(fi,[{width:'98%'},{width:'100%'}],{d:220,delay:880});
+      at(1100,()=>{an($('.bar',s),[{transform:'scaleY(1)'},{transform:'scaleY(1.5)',offset:.4},{transform:'scaleY(1)'}],{d:SP.snappy.d,e:'ease-out'});hap('impact Light')});
+      rise($('.mint',s),{...SP.gentle,delay:1150});
+      an($('.mint .earned',s),[{clipPath:'inset(100% 0 0 0)'},{clipPath:'inset(0% 0 0 0)'}],{d:520,delay:1150});
+      at(1670,()=>hap('impact Medium'));
+    }else an(fi,[{width:'76%'},{width:'78%'}],{...SP.fill,delay:880});
+    if(v.fw){const R=$('.rstk',s),cell=$$('.cell',R)[7],run=$('.run',R),len=runOf(WEEKS.played.w).len;
+      cell.className='cell c-open';cell.firstElementChild.innerHTML='';
+      if(run&&!RM)run.style.width=`calc((100% + var(--g))/8*${len-1} - var(--g))`;
+      rise(R,{d:220,e:EASE.enter,delay:T});
+      at(T+80,()=>{cell.className='cell c-cur';cell.firstElementChild.innerHTML='<span class="ms">check</span>';
+        an(cell.firstElementChild,[{transform:'scale(.6)'},{transform:'scale(1.12)',offset:.55},{transform:'scale(1)'}],{d:300,e:'cubic-bezier(.2,.8,.2,1)'});
+        if(run){an(run,[{width:`calc((100% + var(--g))/8*${len-1} - var(--g))`},{width:`calc((100% + var(--g))/8*${len} - var(--g))`}],SP.snappy);run.style.width=''}
+        hap('impact Light')});
+      rollGo($('b',R),T+80)}
+    fade($('.credit',s),{d:220,delay:aw?1900:1100})}};
+
+/* 3 + 4 · Awards ladder and the award sheet */
+const LAD=[{k:'matches',name:'Matches',have:62,real:'62 played',sub:'MATCHES',tiers:[[10,'14 Sep 2026'],[50,'12 Nov 2026'],[100],[250]]},
+  {k:'wins',name:'Wins',have:38,real:'38 won',sub:'WINS',tiers:[[10,'2 Oct 2026'],[50],[100]]},
+  {k:'sports',name:'Sports',have:2,real:'2 sports played',sub:'SPORTS',tiers:[[2,'20 Oct 2026']]}];
+const label=(k,t)=>k==='matches'?`Play ${t} matches`:k==='wins'?`Win ${t} matches`:`Play ${t} different sports`;
+const unit=k=>k==='matches'?'matches':k==='wins'?'wins':'sports';
+const awardsPage=()=>SB+`<div class="view tabs"><h2 class="disp ptitle">Awards</h2><p class="mut" style="margin:6px 20px 0;font-size:14px">9 earned</p>
+  <div class="sec" style="padding-top:22px"><h3>Career milestones</h3><p>Counted from every match you play</p>
+  ${LAD.map(r=>{const nx=r.tiers.findIndex(t=>!t[1]);return`<div class="lad"><div class="lh"><b>${r.name}</b><small>${r.real}</small></div><div class="lg">${r.tiers.map(([t,d],i)=>
+    `<button class="lc${d?' e':''}${i===nx?' nx':''}" data-coin="${r.k}:${t}" aria-label="${label(r.k,t)}, ${d?`earned ${d}`:`${r.have} of ${t}`}">${coin({metal:d?'silver':'locked',S:64,glyph:String(t)})}<small>${d||`${r.have} / ${t}`}</small></button>`).join('')}</div></div>`}).join('')}
+  <p class="mut" style="font-size:13px;margin:14px 0 0">Honours and titles sit above and below, unchanged.</p></div></div>`+tabbar(3);
+function sheetHTML(key){const[k,ts]=key.split(':'),t=+ts,r=LAD.find(x=>x.k===k),tier=r.tiers.find(x=>x[0]===t),date=tier[1],earned=!!date;
+  const next=earned?r.tiers.find(x=>x[0]>t&&!x[1])?.[0]:t;
+  return`<div class="ov" id="sh"><div class="scrimbg" data-close></div><div class="sheet"><i class="hdl"></i>
+    <div class="sbadge">${coin({metal:earned?'silver':'locked',S:112,glyph:ts,sub:r.sub})}</div>
+    <small class="stier" style="color:${earned?METAL.silver.base:'var(--t3)'}">${earned?'Career milestone':'Next milestone'}</small>
+    <b class="disp sname">${label(k,t)}</b>
+    <p class="sdesc">${earned?'Counted from every match you play.':'Quick matches count the same as tournament ones.'}</p>
+    <div class="ladr">${r.tiers.map(([x,d])=>`<span class="${x===t?'cur':''}">${coin({metal:d?'silver':'locked',S:36,glyph:String(x)})}${x}</span>`).join('')}</div>
+    ${earned?`<div class="kv"><span>Earned</span><b>${date}</b></div><div class="kv"><span>Progress</span><b>${r.real}</b></div>`:''}
+    ${next?`<div class="nxm"><div class="pl"><span>${earned?`Next: ${next} ${unit(k)}`:'Progress'}</span><span><b>${r.have}</b> of ${next}</span></div><div class="bar"><i style="width:${Math.min(100,r.have/next*100)}%"></i></div><small>${next-r.have} more ${unit(k)}.</small></div>`:`<div class="nxm"><small>Top of the ladder.</small></div>`}
+  </div></div>`}
+function openSheet(s,key){const old=$('#sh',s);if(old)old.remove();s.insertAdjacentHTML('beforeend',sheetHTML(key));
+  fade($('#sh .scrimbg',s),{d:160});an($('#sh .sheet',s),[{transform:'translateY(100%)'},{transform:'translateY(0)'}],SP.gentle)}
+function closeSheet(s){const o=$('#sh',s);if(!o)return;an($('.sheet',o),[{transform:'translateY(0)'},{transform:'translateY(100%)'}],{d:200,e:EASE.exit});an($('.scrimbg',o),[{opacity:1},{opacity:0}],{d:200});at(200,()=>o.remove())}
+const awards={id:'awards',name:'Awards ladder',tier:'Static',total:()=>520,
+  data:'GET /player/career/:id → achievements[] becomes the ladder: 10, 50, 100, 250 matches; 10, 50, 100 wins; 2 sports (gap #43; "25 wins" goes). Each earned tier gains earnedAt, the date of the Nth counted match, shown in Asia/Kolkata. The real count ("62 played") is from sports[], as today.',
+  controls:()=>'<p class="hint">One row per kind instead of one mixed grid. Earned coins show their date; the next coin in each row shows how far along you are. Tap any coin to open its sheet.</p>',
+  beats:()=>[{t:0,w:'Rows rise in with the page, 40 ms apart'},{t:520,w:'Settled'}],
+  render:()=>awardsPage(),
+  play(s){$$('.lad',s).forEach((r,i)=>rise(r,{d:220,e:EASE.enter,delay:i*40}))}};
+const sheet={id:'sheet',name:'Award sheet',tier:'Micro',total:()=>SP.gentle.d,
+  data:'achievements[]: target, progress, earned, earnedAt. The ladder row is every target of the same kind. "Earned" shows only when earnedAt is there; the next-tier bar uses the real count, not the clamped progress.',
+  controls:v=>`<div class="pseg" data-k="c">${[['matches:50','Earned · 50 matches'],['matches:100','Next · 100 matches'],['sports:2','Top of its ladder']].map(([k,l])=>`<button data-v="${k}" class="${k===v.c?'on':''}">${l}</button>`).join('')}</div><p class="hint">Tap the dimmed screen to close the sheet; tap another coin to open it.</p>`,
+  beats:()=>[{t:0,w:'Scrim fades in (160 ms)'},{t:0,w:'Sheet rises (gentle spring)'},{t:SP.gentle.d,w:'Settled'}],
+  render:()=>awardsPage(),
+  play(s,v){openSheet(s,v.c)}};
+
+/* 5 · Home, Friday to Sunday */
+const homeDays={early:'Monday to Thursday',late:'Friday to Sunday, week still open',done:'This week already played'};
+const home={id:'home',name:'Home reminder',tier:'Static',total:()=>220,
+  data:'streak { current, weeks[8] } plus today\'s weekday in Asia/Kolkata. Shows Friday to Sunday, only while this week is open and current is at least 1. No push notification, and no "don\'t lose it" copy.',
+  controls:v=>`<div class="pseg" data-k="d">${Object.entries(homeDays).map(([k,l])=>`<button data-v="${k}" class="${k===v.d?'on':''}">${l}</button>`).join('')}</div><p class="hint">Reworded from the proposal's "keep a 4-week streak": it says what you'd gain, not what you'd lose.</p>`,
+  beats:v=>v.d==='late'?[{t:0,w:'The reminder fades in with the page; no motion of its own'},{t:220,w:'Settled'}]:[{t:0,w:'Nothing extra: Home looks as it does today'}],
+  render(v){return SB+`<div class="view tabs"><div class="pad"><h2 class="disp" style="font-size:40px;margin:8px 0 6px">Good evening, Asha</h2><p class="mut" style="margin:0">Badminton · ranked #8 · 61.5% win rate</p>
+    ${v.d==='late'?`<div class="nudge" id="ndg">${slots(WEEKS.open.w,true)}<p>Play by Sunday to make it 5 weeks in a row.</p></div>`:''}
+    <div class="hm"><div class="cw"><div>${coin({metal:'locked',S:96,glyph:'100',sub:'MATCHES'})}</div><div style="clip-path:inset(38% 0 0 0)">${coin({metal:'silver',S:96,glyph:'100',sub:'MATCHES'})}</div></div>
+    <div><span style="font-weight:600">Next milestone</span><b class="disp">62%</b><small class="mut">38 more, any sport, quick or tournament</small></div></div>
+    <div class="upn"><small>Up next</small><b>Kria City Open · Women's singles</b><small>Sat 13 Dec · Court 2 · 10:30</small></div></div></div>`+tabbar(0)},
+  play(s){fade($('#ndg',s),{d:220})}};
+
+/* shell */
+const MOM=[profile,result,awards,sheet,home];
+const ST={profile:{w:'played'},result:{o:'win',fw:true,aw:false},awards:{},sheet:{c:'matches:50'},home:{d:'late'}};
+const scr=$('#scr');
+function timeline(b,total){$('#ttl').textContent=total?`${total} ms`:'';
+  const tr=$('#track');tr.hidden=!b.length||!total;tr.innerHTML='<div class="ln"></div>'+b.map(x=>`<i class="dot" style="left:${total?x.t/total*100:0}%"></i>`).join('')+'<i class="ph" id="ph"></i>';
+  $('#beats').innerHTML=b.map(x=>`<li><span class="t">${x.t} ms</span><span>${x.w}${x.h?`<span class="h">Haptic: ${x.h}</span>`:''}</span></li>`).join('');
+  if(!b.length||!total)return;const ph=$('#ph');if(RM)ph.style.left='100%';else{const a=ph.animate([{left:'0%'},{left:'100%'}],{duration:total,easing:'linear',fill:'both'});anims.push(a)}
+  const dots=$$('.dot',tr),lis=$$('#beats li');b.forEach((x,i)=>at(x.t,()=>{dots[i]?.classList.add('on');lis[i]?.classList.add('on')}))}
+function run(){stop();HL=[];renderLog();t0=performance.now();const M=cur,v=ST[M.id];
+  $('#mname').textContent=M.name;$('#mmeta').textContent=`${M.tier} · ${M.total(v)} ms${RM?' · reduced motion: opacity only':''}`;
+  $('#mctl').innerHTML=M.controls(v);$('#mdata').textContent=M.data;
+  scr.innerHTML=M.render(v);timeline(M.beats(v),M.total(v));
+  playing=true;M.play(scr,v);at(M.total(v),()=>{playing=false})}
+function select(id){cur=MOM.find(m=>m.id===id)||profile;$$('#list .it').forEach(b=>b.classList.toggle('on',b.dataset.id===cur.id));try{history.replaceState(null,'','#'+cur.id)}catch(e){}run()}
+$('#list').innerHTML=MOM.map((m,i)=>`<div class="it" data-id="${m.id}" role="button" tabindex="0"><span class="n">${i+1}</span><span><b>${m.name}</b><small>${m.tier} · ${(m.total(ST[m.id])/1000).toFixed(1)} s</small></span></div>`).join('');
+$('#list').addEventListener('click',e=>{const it=e.target.closest('.it');if(it)select(it.dataset.id)});
+$('#list').addEventListener('keydown',e=>{const it=e.target.closest('.it');if(it&&(e.key==='Enter'||e.key===' ')){e.preventDefault();select(it.dataset.id)}});
+$('#replay').addEventListener('click',run);
+const rmb=$('#rm');rmb.setAttribute('aria-checked',RM);rmb.addEventListener('click',()=>{RM=!RM;rmb.setAttribute('aria-checked',RM);run()});
+$('#mctl').addEventListener('click',e=>{const b=e.target.closest('.pseg button');if(!b)return;ST[cur.id][b.parentNode.dataset.k]=b.dataset.v;run()});
+$('#mctl').addEventListener('change',e=>{if(e.target.id==='aw'||e.target.id==='fw'){ST.result[e.target.id]=e.target.checked;run()}});
+scr.addEventListener('click',e=>{
+  if(playing&&cur.id==='result'){skip();playing=false;return}
+  const c=e.target.closest('[data-coin]');if(c){openSheet(scr,c.dataset.coin);return}
+  if(e.target.closest('[data-close]'))closeSheet(scr)});
+const fit=()=>{const w=$('#stage').clientWidth,h=Math.max(560,innerHeight-90);$('#pbox').style.setProperty('--k',Math.min(1,w/414,h/868).toFixed(3))};
+const ro=new ResizeObserver(fit);ro.observe($('#stage'));addEventListener('resize',fit);fit();
+const fromHash=()=>{const h=(location.hash||'').slice(1);return MOM.some(m=>m.id===h)?h:'profile'};
+addEventListener('hashchange',()=>{if(fromHash()!==cur.id)select(fromHash())});
+select(fromHash());
+}
+</script>
+</body></html>

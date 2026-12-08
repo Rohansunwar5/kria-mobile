@@ -33,6 +33,14 @@ describe('career api', () => {
     expect(profile.bestSport?.sport).toBe('badminton');
   });
 
+  it('passes the streak through, and defaults it to null for an older server', async () => {
+    const streak = { current: 5, best: 9, weeks: [true, true, false, true, true, true, true, true], weekStart: '2026-12-07' };
+    mock.onGet('/player/career/p1').reply(200, { data: { data: { sports: [], bestSport: null, streak } } });
+    expect((await getCareerProfile('p1')).streak).toEqual(streak);
+    mock.onGet('/player/career/p2').reply(200, { data: { data: { sports: [], bestSport: null } } });
+    expect((await getCareerProfile('p2')).streak).toBeNull();
+  });
+
   it('hits the unprefixed route — this server mounts no /api/v1', async () => {
     mock.onGet('/player/career/p1').reply(200, { data: { data: { sports: [], bestSport: null } } });
     await getCareerProfile('p1');

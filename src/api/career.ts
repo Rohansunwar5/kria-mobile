@@ -35,6 +35,21 @@ export interface Achievement {
   earned: boolean;
   progress: number;
   target: number;
+  /** ISO time of the match that reached the target; earned achievements only, and absent if the server had no date. */
+  earnedAt?: string;
+}
+
+/**
+ * Weeks in a row with at least one played match, Monday to Sunday in India
+ * time (server-computed). `weeks` is the last 8, oldest first; `weeks[7]` is
+ * this week, whose Monday is `weekStart` ('YYYY-MM-DD'). `current` stays
+ * alive until this week ends.
+ */
+export interface Streak {
+  current: number;
+  best: number;
+  weeks: boolean[];
+  weekStart: string;
 }
 
 export interface CareerProfile {
@@ -54,6 +69,8 @@ export interface CareerProfile {
    * response.
    */
   achievements: Achievement[];
+  /** Null when the server omits it (one that predates the streak): show none. */
+  streak: Streak | null;
 }
 
 /**
@@ -73,6 +90,7 @@ export async function getCareerProfile(playerId: string): Promise<CareerProfile>
     sports: payload?.sports ?? [],
     bestSport: payload?.bestSport ?? null,
     achievements: payload?.achievements ?? [],
+    streak: payload?.streak ?? null,
   };
 }
 
