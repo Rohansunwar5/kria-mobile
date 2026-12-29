@@ -7,6 +7,7 @@ import { registerUser } from '@/store/slices/authSlice';
 import { emailOk, phoneDigits, phoneOk } from '@/lib/authForms';
 import { AuthScreen, Title } from '@/components/signin/AuthScreen';
 import { Field } from '@/components/signin/Field';
+import { LegalConsent } from '@/components/LegalConsent';
 import { Button } from '@/components/ui/Button';
 
 type Key = 'first' | 'last' | 'email' | 'phone';
@@ -67,6 +68,7 @@ export default function Register() {
               ) : null}
             </View>
           ) : null}
+          <LegalConsent />
           <Button label="Send code to my email" busy={busy} disabled={!ready} onPress={submit} />
         </View>
       }

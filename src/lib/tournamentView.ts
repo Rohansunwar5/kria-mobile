@@ -143,12 +143,11 @@ export function footerCta(i: {
 
   switch (i.stage) {
     case 'registration': {
-      const open = i.categories.filter((c) => c.status === 'registration' && !i.mine.some((e) => e.categoryId === c._id));
+      // The app takes no paid entries (2026-12-29): the organiser takes those, so only a free category earns Register.
+      const open = i.categories.filter((c) => c.status === 'registration' && isFree(c) && !i.mine.some((e) => e.categoryId === c._id));
       if (!open.length) return yourEntry;
-      const lowest = lowestFee(open);
-      const label = `Register · ${lowest === 'free' ? 'free' : `from ${lowest}`}`;
       const go: CtaGo = !i.loggedIn ? { to: 'login' } : open.length === 1 ? { to: 'category', categoryId: open[0]._id } : { to: 'categories' };
-      return { label, variant: 'primary', go };
+      return { label: 'Register · free', variant: 'primary', go };
     }
     case 'auction': {
       const live = liveAuctionCategory(i.categories, i.auctions);

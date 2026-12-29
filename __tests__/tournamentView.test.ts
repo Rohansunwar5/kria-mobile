@@ -147,11 +147,20 @@ describe('overviewTabs', () => {
 
 describe('footerCta', () => {
   const i = { stage: 'registration' as const, categories: [cat()], mine: [] as MyEntry[], loggedIn: true, auctions: {} };
+  // The app takes no paid entries (2026-12-29), so Register counts free categories only.
+  const free = (o: Partial<TournamentCategory> = {}) => cat({ isPaidRegistration: false, ...o });
   it('registration', () => {
-    expect(footerCta({ ...i, loggedIn: false })).toEqual({ label: 'Register · from ₹600', variant: 'primary', go: { to: 'login' } });
-    expect(footerCta(i)?.go).toEqual({ to: 'category', categoryId: 'c1' });
-    expect(footerCta({ ...i, categories: [cat(), cat({ _id: 'c2' })] })?.go).toEqual({ to: 'categories' });
-    expect(footerCta({ ...i, categories: [cat({ isPaidRegistration: false })] })?.label).toBe('Register · free');
+    expect(footerCta({ ...i, loggedIn: false, categories: [free()] })).toEqual({ label: 'Register · free', variant: 'primary', go: { to: 'login' } });
+    expect(footerCta({ ...i, categories: [free()] })?.go).toEqual({ to: 'category', categoryId: 'c1' });
+    expect(footerCta({ ...i, categories: [free(), free({ _id: 'c2' })] })?.go).toEqual({ to: 'categories' });
+    // One free category beside a paid one: Register goes straight to the free one.
+    expect(footerCta({ ...i, categories: [cat(), free({ _id: 'c2' })] })).toEqual({ label: 'Register · free', variant: 'primary', go: { to: 'category', categoryId: 'c2' } });
+  });
+  it('registration with only paid categories open offers no Register', () => {
+    expect(footerCta(i)).toBeNull();
+    expect(footerCta({ ...i, loggedIn: false, categories: [cat(), cat({ _id: 'c2' })] })).toBeNull();
+    expect(footerCta({ ...i, categories: [cat(), cat({ _id: 'c2' })], mine: [entry()] }))
+      .toEqual({ label: 'Your entry', variant: 'secondary', go: { to: 'category', categoryId: 'c1' } });
   });
   it('registration all entered', () => {
     const cs = [cat(), cat({ _id: 'c2' })];

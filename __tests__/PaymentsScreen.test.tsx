@@ -44,6 +44,16 @@ it('row opens the sheet with ids; Get help mails support', async () => {
   expect(open).toHaveBeenCalledWith('mailto:support@kria.club?subject=Payment%20order_a');
 });
 
+// The app takes no payment (2026-12-29): a failed or unpaid order is history, not a way back to paying.
+it('a failed payment opens with no Try again', async () => {
+  mockPay.mockResolvedValue([p('f', { status: 'failed', categoryId: 'c1', tournamentId: 't1' })]);
+  render(<Payments />);
+  fireEvent.press(await screen.findByLabelText('Smash Open'));
+  expect(screen.getByText('order_f')).toBeTruthy();
+  expect(screen.queryByText('Try again')).toBeNull();
+  expect(mockPush).not.toHaveBeenCalled();
+});
+
 it('empty state', async () => {
   mockPay.mockResolvedValue([]);
   render(<Payments />);

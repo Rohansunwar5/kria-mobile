@@ -56,3 +56,7 @@ graphify-out/
 
 # Play Console service-account key for `eas submit` (LAUNCH-AUDIT B10). Never commit it.
 play-service-account.json
+
+# Raw phone captures for the store screenshots (store/README.md). They can show
+# notifications or real names; the framed copies in assets/store/screenshots are the art.
+store/captures/

@@ -1,23 +1,25 @@
 import type { Invoice } from '@/api/payment';
-import { FEE_LABELS } from '@/components/tournament/EntryForm';
 import { rupees } from '@/lib/format';
+
+/** Fee-row labels in order: entry fee, gateway, platform, GST, total, for a past payment's breakdown. */
+export const FEE_LABELS = ['Entry fee', 'Payment gateway (2%)', 'Platform fee (2%)', 'GST (18% on fees)', 'Total'] as const;
 
 /** The moment it last moved — paid, failed or refunded. */
 export const paidAt = (inv: Invoice): string => inv.updatedAt ?? inv.createdAt;
 
 export const isPaid = (inv: Invoice): boolean => inv.status === 'paid';
 
-/** A payment the player can still see through: the order exists but no money
- *  has landed. `created` is an order they walked away from. */
-export type PaymentLook = { label: string; tone: 'paid' | 'open' | 'failed' | 'refunded'; retry: boolean };
+/** How a past payment reads. `created` is an order the player walked away
+ *  from; the app takes no payment, so none of these leads back to paying. */
+export type PaymentLook = { label: string; tone: 'paid' | 'open' | 'failed' | 'refunded' };
 export function paymentLook(inv: Invoice): PaymentLook {
   switch (inv.status) {
-    case 'paid': return { label: 'Paid', tone: 'paid', retry: false };
-    case 'failed': return { label: 'Failed', tone: 'failed', retry: true };
-    case 'refunded': return { label: 'Refunded', tone: 'refunded', retry: false };
+    case 'paid': return { label: 'Paid', tone: 'paid' };
+    case 'failed': return { label: 'Failed', tone: 'failed' };
+    case 'refunded': return { label: 'Refunded', tone: 'refunded' };
     // The entry ended on the organiser's side; Kria refunds it (LAUNCH-AUDIT H13).
-    case 'refund_due': return { label: 'Refund due', tone: 'refunded', retry: false };
-    default: return { label: 'Not paid', tone: 'open', retry: true };
+    case 'refund_due': return { label: 'Refund due', tone: 'refunded' };
+    default: return { label: 'Not paid', tone: 'open' };
   }
 }
 

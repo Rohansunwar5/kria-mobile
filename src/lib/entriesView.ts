@@ -29,14 +29,15 @@ function statusOf(e: MyEntry): { status: string; tone: Tone; closed: boolean } {
   }
 }
 
-/** A paid entry says what it cost; one the server never saw paid says what is
- *  still owed. A free category says nothing. */
+/** A paid entry says what it cost; one with no payment record (the organiser
+ *  took it) states the fee, never what is owed: the app takes no payment
+ *  (2026-12-29). A free category says nothing. */
 function moneyOf(e: MyEntry): string | undefined {
   const fee = e.category?.isPaidRegistration ? (e.category.registrationFee ?? 0) : 0;
   if (e.payment?.status === 'paid') return `Paid ${rupees(e.payment.amount)}`;
   if (e.payment?.status === 'refund_due') return `Refund due ${rupees(e.payment.amount)}`;
   if (e.payment?.status === 'refunded') return `Refunded ${rupees(e.payment.amount)}`;
-  if (fee > 0 && e.status !== 'withdrawn' && e.status !== 'rejected') return `${rupees(fee)} to pay`;
+  if (fee > 0 && e.status !== 'withdrawn' && e.status !== 'rejected') return `Entry fee ${rupees(fee)}`;
   return undefined;
 }
 

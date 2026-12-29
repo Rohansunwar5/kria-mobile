@@ -49,18 +49,27 @@ beforeEach(() => { mockPush.mockClear(); mockBase = base(); mockExtras = extras(
 
 describe('2a Tournament', () => {
   it('registration stage shows the open status, facts, categories and Register', () => {
+    mockBase = base(tournament(), [category({ isPaidRegistration: false })]);
     renderScreen(null);
     expect(screen.getByText('Registration open · closes Sat 17 Oct')).toBeTruthy();
     expect(screen.getByText('Tiger Stadium')).toBeTruthy();
     expect(screen.getByText("Men's Singles")).toBeTruthy();
-    expect(screen.getByText('₹600')).toBeTruthy();
-    fireEvent.press(screen.getByLabelText('Register · from ₹600'));
+    fireEvent.press(screen.getByLabelText('Register · free'));
     expect(mockPush).toHaveBeenCalledWith('/(auth)/login');
   });
 
+  // The app takes no paid entries (2026-12-29): the fee shows, but no Register leads to a dead end.
+  it('with only paid categories open, the fee shows and there is no Register', () => {
+    renderScreen(null);
+    expect(screen.getByText("Men's Singles")).toBeTruthy();
+    expect(screen.getByText('₹600')).toBeTruthy();
+    expect(screen.queryByLabelText(/^Register/)).toBeNull();
+  });
+
   it('logged in with one open category, Register opens the category', () => {
+    mockBase = base(tournament(), [category({ isPaidRegistration: false })]);
     renderScreen();
-    fireEvent.press(screen.getByLabelText('Register · from ₹600'));
+    fireEvent.press(screen.getByLabelText('Register · free'));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/category/[categoryId]', params: { categoryId: 'c1', tournamentId: 't1' } });
   });
 

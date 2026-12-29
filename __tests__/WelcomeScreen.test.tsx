@@ -4,6 +4,7 @@ import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 import API from '@/api/axios';
 import authReducer from '@/store/slices/authSlice';
+import { Linking } from 'react-native';
 import Welcome from '../src/app/(auth)/welcome';
 
 const mockPush = jest.fn();
@@ -34,6 +35,17 @@ beforeEach(() => {
 afterEach(() => mock.restore());
 
 describe('Welcome', () => {
+  // LAUNCH-AUDIT B8: Create account and Google both make an account, so both sit under the consent line.
+  it('links the terms and privacy policy', () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    ui();
+    expect(screen.getByText(/By continuing, you agree to Kria's/)).toBeTruthy();
+    fireEvent.press(screen.getByLabelText('Terms of use'));
+    fireEvent.press(screen.getByLabelText('Privacy policy'));
+    expect(open.mock.calls.map((c) => c[0])).toEqual(['https://kria.club/terms', 'https://kria.club/privacy']);
+    open.mockRestore();
+  });
+
   it('shows the three headline lines', () => {
     ui();
     ['Play.', 'Compete.', 'Get on the board.'].forEach((t) => expect(screen.getByText(t)).toBeTruthy());

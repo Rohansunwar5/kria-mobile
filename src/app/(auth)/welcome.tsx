@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { colors, display, font } from '@/constants/theme';
 import { KriaMark } from '@/components/KriaMark';
+import { LegalConsent } from '@/components/LegalConsent';
 import { Button } from '@/components/ui/Button';
 import { Tap } from '@/components/ui/Tap';
 import { googleIdToken, googleSignInAvailable, googleSignOut } from '@/lib/googleSignIn';
@@ -82,6 +83,7 @@ export default function Welcome() {
             <Text style={s.loginText}>I already have an account · <Text style={s.loginLink}>Log in</Text></Text>
           </Tap>
           {error ? <Text style={s.error}>{error}</Text> : null}
+          <LegalConsent />
         </View>
       </SafeAreaView>
     </View>

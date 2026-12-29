@@ -166,21 +166,8 @@ export default function Payments() {
                 style={{ flex: 1 }}
                 onPress={() => { Linking.openURL(`mailto:support@kria.club?subject=${encodeURIComponent(`Payment ${sel.razorpayOrderId ?? sel._id}`)}`).catch(() => undefined); }}
               />
-              {/* Retry reopens the entry screen, which owns the whole pay flow
-                  (quote, Razorpay, verify) — nothing is duplicated here. */}
-              {paymentLook(sel).retry && sel.categoryId && sel.tournamentId ? (
-                <Button
-                  label="Try again"
-                  style={{ flex: 1 }}
-                  onPress={() => {
-                    const { categoryId, tournamentId } = sel;
-                    setSel(null);
-                    router.push({ pathname: '/category/[categoryId]', params: { categoryId: categoryId!, tournamentId: tournamentId! } });
-                  }}
-                />
-              ) : (
-                <Button label="Done" style={{ flex: 1 }} onPress={() => setSel(null)} />
-              )}
+              {/* History only: the app takes no payment (2026-12-29), so nothing here leads back to paying. */}
+              <Button label="Done" style={{ flex: 1 }} onPress={() => setSel(null)} />
             </View>
           </View>
         ) : null}

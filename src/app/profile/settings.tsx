@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { openLegal, PRIVACY_URL, TERMS_URL } from '@/lib/legal';
 import { goBack } from '@/lib/nav';
 import { colors, font, radius, space } from '@/constants/theme';
 import { Button } from '@/components/ui/Button';
@@ -86,6 +87,21 @@ export default function Settings() {
             <Tap scale={0.99} accessibilityLabel="Delete account" onPress={() => { setDeleteErr(''); setConfirming(true); }} style={s.row}>
               <Icon name="delete" size={22} color={colors.error} />
               <Text style={[s.strong, { flex: 1, color: colors.error }]}>Delete account</Text>
+              <Icon name="chevron_right" size={20} color={colors.disabled} />
+            </Tap>
+          </View>
+
+          {/* LAUNCH-AUDIT B8: Play wants the privacy policy reachable inside the app. */}
+          <Text style={[s.h, { marginTop: space.sectionGap }]}>About</Text>
+          <View style={{ marginTop: 12 }}>
+            <Tap scale={0.99} accessibilityRole="link" accessibilityLabel="Privacy policy" onPress={() => openLegal(PRIVACY_URL)} style={s.row}>
+              <Icon name="info" size={22} color={colors.text3} />
+              <Text style={[s.strong, { flex: 1 }]}>Privacy policy</Text>
+              <Icon name="chevron_right" size={20} color={colors.disabled} />
+            </Tap>
+            <Tap scale={0.99} accessibilityRole="link" accessibilityLabel="Terms of use" onPress={() => openLegal(TERMS_URL)} style={s.row}>
+              <Icon name="gavel" size={22} color={colors.text3} />
+              <Text style={[s.strong, { flex: 1 }]}>Terms of use</Text>
               <Icon name="chevron_right" size={20} color={colors.disabled} />
             </Tap>
           </View>

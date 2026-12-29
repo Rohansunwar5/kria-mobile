@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, act } from '@testing-library/react-
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 import authReducer from '@/store/slices/authSlice';
+import { Linking } from 'react-native';
 import Settings from '../src/app/profile/settings';
 
 const mockPush = jest.fn();
@@ -29,6 +30,16 @@ const type = (t: string) => fireEvent.changeText(screen.getByLabelText('Message'
 const send = () => fireEvent.press(screen.getByLabelText('Send message'));
 
 beforeEach(() => jest.clearAllMocks());
+
+// LAUNCH-AUDIT B8: the privacy policy is one tap from Settings.
+it('opens the privacy policy and terms', () => {
+  const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+  renderIt();
+  fireEvent.press(screen.getByLabelText('Privacy policy'));
+  fireEvent.press(screen.getByLabelText('Terms of use'));
+  expect(open.mock.calls.map((c) => c[0])).toEqual(['https://kria.club/privacy', 'https://kria.club/terms']);
+  open.mockRestore();
+});
 
 it('shows the account and opens change password', () => {
   renderIt();

@@ -1,0 +1,8 @@
+[
+  { "file": "01-welcome.png", "screen": "Welcome (signed out)", "caption": "Play. Compete. Get on the board." },
+  { "file": "02-home.png", "screen": "Home tab", "caption": "Your matches, your rank, your next game" },
+  { "file": "03-live.png", "screen": "Live scoring on a quick match", "caption": "Score every point live" },
+  { "file": "04-tournament.png", "screen": "A tournament's details", "caption": "Find tournaments near you" },
+  { "file": "05-profile.png", "screen": "Your own profile, with awards", "caption": "A record that counts" },
+  { "file": "06-quick.png", "screen": "New quick match", "caption": "Host a game in seconds" }
+]

@@ -28,11 +28,11 @@ it('counts only paid money in the headline', () => {
   expect(paymentsSummary(list)).toEqual({ total: 100, count: 1 });
 });
 
-it('offers a retry only where money can still land', () => {
-  expect(paymentLook(inv({ status: 'paid' }))).toMatchObject({ label: 'Paid', retry: false });
-  expect(paymentLook(inv({ status: 'failed' }))).toMatchObject({ label: 'Failed', retry: true });
-  expect(paymentLook(inv({ status: 'created' }))).toMatchObject({ label: 'Not paid', retry: true });
-  expect(paymentLook(inv({ status: 'refunded' }))).toMatchObject({ label: 'Refunded', retry: false });
+it('labels each status', () => {
+  expect(paymentLook(inv({ status: 'paid' }))).toMatchObject({ label: 'Paid' });
+  expect(paymentLook(inv({ status: 'failed' }))).toMatchObject({ label: 'Failed' });
+  expect(paymentLook(inv({ status: 'created' }))).toMatchObject({ label: 'Not paid' });
+  expect(paymentLook(inv({ status: 'refunded' }))).toMatchObject({ label: 'Refunded' });
   // LAUNCH-AUDIT H13: a rejected or cancelled paid entry is owed its money; paying again would be wrong.
-  expect(paymentLook(inv({ status: 'refund_due' }))).toMatchObject({ label: 'Refund due', tone: 'refunded', retry: false });
+  expect(paymentLook(inv({ status: 'refund_due' }))).toMatchObject({ label: 'Refund due', tone: 'refunded' });
 });

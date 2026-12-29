@@ -1,6 +1,7 @@
 import type { TournamentCategory, TournamentDetail, MyEntry, EntryProfile, SkillLevel } from '@/api/tournaments';
 import { rupees } from '@/lib/format';
 import { dayDate } from '@/lib/matchCard';
+import { isFree } from '@/lib/tournamentView';
 
 export interface EntryUser {
   _id: string; firstName: string; lastName: string; phone?: string;
@@ -62,7 +63,10 @@ const LAST_STEP = {
 export function howItWorks(c: TournamentCategory, teamsCount: number): { title: string; body: string }[] {
   const hasTeams = teamsCount > 0;
   const steps = [
-    { title: c.isPaidRegistration ? 'Register and pay' : 'Register', body: 'Your profile and skill level go to the organiser.' },
+    // The app takes no payment (2026-12-29): the organiser takes paid entries outside it.
+    isFree(c)
+      ? { title: 'Register', body: 'Your profile and skill level go to the organiser.' }
+      : { title: 'Register with the organiser', body: 'This category has an entry fee, so the organiser takes entries outside the app.' },
     { title: 'Organiser approves', body: hasTeams ? 'Approved players join the auction pool.' : 'Approved players are placed in the draw.' },
   ];
   if (hasTeams) steps.push({ title: 'Team auction', body: `${teamsCount} teams bid for players. You join the team that buys you.` });
@@ -99,10 +103,11 @@ export function andList(items: string[]): string {
 }
 
 export function entryBlocker(c: TournamentCategory, t: TournamentDetail, user: EntryUser | null, now: Date): string | null {
-  if (!user) return 'Log in to register';
+  // Closed comes first: it holds for everyone, so a logged-out player isn't sent to log in for nothing.
   if (t.status !== 'registration_open' || c.status !== 'registration' || now.getTime() > new Date(t.registrationDeadline).getTime()) {
     return 'Entries are closed';
   }
+  if (!user) return 'Log in to register';
   // Eligibility needs date of birth and gender: ask for everything missing in one trip.
   if (!user.dateOfBirth || !user.gender) return profileGap(user);
   if (c.gender && c.gender !== 'mixed' && c.gender !== user.gender) {

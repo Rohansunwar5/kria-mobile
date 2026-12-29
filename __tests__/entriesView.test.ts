@@ -39,9 +39,10 @@ it('sub uses category name and sport, falling back to the tournament sport', () 
   expect(one(entry()).sub).toBe("Women's Singles · Badminton");
   expect(one(entry({ category: { ...C, sport: undefined } })).sub).toBe("Women's Singles · Cricket");
 });
-it('says what was paid, or what is still owed', () => {
+it('says what was paid, or the entry fee', () => {
   expect(one(entry({ payment: { status: 'paid', amount: 628.32 } })).money).toBe('Paid ₹628.32');
-  expect(one(entry({ category: { ...C, isPaidRegistration: true, registrationFee: 600 } })).money).toBe('₹600 to pay');
+  // The app takes no payment (2026-12-29): an entry with no payment record states the fee, never "to pay".
+  expect(one(entry({ category: { ...C, isPaidRegistration: true, registrationFee: 600 } })).money).toBe('Entry fee ₹600');
   // A free category owes nothing, and a withdrawn entry is not chased for money.
   expect(one(entry()).money).toBeUndefined();
   expect(one(entry({ status: 'withdrawn', category: { ...C, isPaidRegistration: true, registrationFee: 600 } })).money).toBeUndefined();

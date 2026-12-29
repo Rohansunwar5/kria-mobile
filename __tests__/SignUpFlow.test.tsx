@@ -26,6 +26,12 @@ beforeEach(() => { mock = new MockAdapter(API); mockPush.mockClear(); mockReplac
 afterEach(() => mock.restore());
 
 describe('Register', () => {
+  it('shows the consent line on step 1', () => {
+    ui(<Register />);
+    expect(screen.getByText(/By continuing, you agree to Kria's/)).toBeTruthy();
+    expect(screen.getByLabelText('Privacy policy')).toBeTruthy();
+  });
+
   const fill = (first = 'Asha', last = 'Rao', email = 'asha@example.com', phone = '9845021764') => {
     fireEvent.changeText(screen.getByLabelText('First name'), first);
     fireEvent.changeText(screen.getByLabelText('Last name'), last);

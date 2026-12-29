@@ -1,8 +1,6 @@
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import type { PaymentQuote } from '@/api/payment';
 import type { SkillLevel, TournamentCategory } from '@/api/tournaments';
 import { FactsGrid } from '@/components/tournament/FactsGrid';
-import { Skeleton } from '@/components/ui/Skeleton';
 import { Tap } from '@/components/ui/Tap';
 import { colors, font, radius, space } from '@/constants/theme';
 import { categoryFacts, entryLine, howItWorks, type EntryUser } from '@/lib/entryView';
@@ -17,11 +15,8 @@ const SKILLS: { key: SkillLevel; label: string }[] = [
   { key: 'professional', label: 'Professional' },
 ];
 
-/** Fee-row labels in order: entry fee, gateway, platform, GST, total. Payments reuses them. */
-export const FEE_LABELS = ['Entry fee', 'Payment gateway (2%)', 'Platform fee (2%)', 'GST (18% on fees)', 'Total'] as const;
-
-/** Mock 2b form: facts, how it works, your entry, skill level, payment. `user` null hides your entry; no `onSkill` hides the skill choice; no `quote` yet holds the fee rows' place. */
-export function EntryForm({ category: c, teamsCount, user, note, now, skill, onSkill, onEditProfile, quote }: {
+/** Mock 2b form: facts, how it works, your entry, skill level, entry fee. `user` null hides your entry; no `onSkill` hides the skill choice. The app takes no payment, so the fee is only stated. */
+export function EntryForm({ category: c, teamsCount, user, note, now, skill, onSkill, onEditProfile }: {
   category: TournamentCategory;
   teamsCount: number;
   user: EntryUser | null;
@@ -31,12 +26,7 @@ export function EntryForm({ category: c, teamsCount, user, note, now, skill, onS
   skill: SkillLevel | null;
   onSkill?: (s: SkillLevel) => void;
   onEditProfile: () => void;
-  quote: PaymentQuote | null;
 }) {
-  const f = quote?.feeBreakdown;
-  const rows = quote && f ? [
-    [FEE_LABELS[0], quote.baseAmount], [FEE_LABELS[1], f.razorpayFee], [FEE_LABELS[2], f.platformFee], [FEE_LABELS[3], f.gst], [FEE_LABELS[4], quote.amount],
-  ] as const : null;
   const name = user ? `${user.firstName} ${user.lastName}`.trim() : '';
 
   return (
@@ -107,25 +97,8 @@ export function EntryForm({ category: c, teamsCount, user, note, now, skill, onS
       ) : null}
 
       <View>
-        <Text style={[s.h, { paddingBottom: 12 }]}>Payment</Text>
-        {isFree(c) ? (
-          <Text style={s.row}>Free entry</Text>
-        ) : !rows ? (
-          <Skeleton style={{ height: 200 }} />
-        ) : (
-          <>
-            {rows.map(([k, v], i) => {
-              const total = i === rows.length - 1;
-              return (
-                <View key={k} style={[s.feeRow, total && s.totalRow]}>
-                  <Text style={[s.row, total && s.total]}>{k}</Text>
-                  <Text style={[s.row, total && s.total]}>{rupees(v)}</Text>
-                </View>
-              );
-            })}
-            <Text style={[s.fine, { paddingTop: 4 }]}>Paid via Razorpay · UPI, cards, netbanking</Text>
-          </>
-        )}
+        <Text style={[s.h, { paddingBottom: 12 }]}>Entry fee</Text>
+        <Text style={s.row}>{isFree(c) ? 'Free entry' : rupees(c.registrationFee)}</Text>
       </View>
     </View>
   );
@@ -156,8 +129,5 @@ const s = StyleSheet.create({
   pair: { flexDirection: 'row', gap: 8 },
   skill: { flex: 1, height: 48, borderRadius: radius.input, alignItems: 'center', justifyContent: 'center' },
   skillText: { fontFamily: font.semibold, fontSize: 14 },
-  feeRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 10 },
-  totalRow: { borderTopWidth: 1, borderTopColor: colors.lineStrong },
   row: { fontFamily: font.regular, fontSize: 14, color: colors.text2, fontVariant: ['tabular-nums'] },
-  total: { fontFamily: font.bold, color: colors.text },
 });

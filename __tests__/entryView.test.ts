@@ -51,12 +51,16 @@ describe('categoryFacts', () => {
 
 describe('howItWorks', () => {
   it('paid knockout with teams', () => {
-    const s = howItWorks(cat({ isPaidRegistration: true, bracketType: 'knockout' }), 4);
+    const s = howItWorks(cat({ isPaidRegistration: true, registrationFee: 600, bracketType: 'knockout' }), 4);
     expect(s).toHaveLength(4);
-    expect(s[0]).toEqual({ title: 'Register and pay', body: 'Your profile and skill level go to the organiser.' });
+    // The app takes no payment: the organiser takes paid entries elsewhere.
+    expect(s[0]).toEqual({ title: 'Register with the organiser', body: 'This category has an entry fee, so the organiser takes entries outside the app.' });
     expect(s[1].body).toBe('Approved players join the auction pool.');
     expect(s[2]).toEqual({ title: 'Team auction', body: '4 teams bid for players. You join the team that buys you.' });
     expect(s[3]).toEqual({ title: 'Knockout', body: "Lose once and you're out." });
+  });
+  it('a paid flag with no fee reads as free', () => {
+    expect(howItWorks(cat({ isPaidRegistration: true, registrationFee: 0 }), 0)[0].title).toBe('Register');
   });
   it('free league no teams', () => {
     const s = howItWorks(cat({ bracketType: 'league' }), 0);
@@ -89,6 +93,9 @@ describe('entryBlocker', () => {
     expect(entryBlocker(c, tour({ status: 'ongoing' }), user(), NOW)).toBe('Entries are closed');
     expect(entryBlocker(cat({ status: 'setup' }), tour(), user(), NOW)).toBe('Entries are closed');
     expect(entryBlocker(c, tour(), user(), new Date('2026-10-25T12:00:00Z'))).toBe('Entries are closed');
+    // Closed is closed for everyone: no point asking a logged-out player to log in.
+    expect(entryBlocker(c, tour({ status: 'ongoing' }), null, NOW)).toBe('Entries are closed');
+    expect(entryBlocker(cat({ status: 'auction' }), tour(), null, NOW)).toBe('Entries are closed');
   });
   it('profile and eligibility', () => {
     expect(entryBlocker(c, tour(), user({ dateOfBirth: undefined }), NOW)).toBe('Add your date of birth to enter');
