@@ -63,9 +63,11 @@ const LAST_STEP = {
 export function howItWorks(c: TournamentCategory, teamsCount: number): { title: string; body: string }[] {
   const hasTeams = teamsCount > 0;
   const steps = [
-    // The app takes no payment (2026-12-29): the organiser takes paid entries outside it.
+    // The app takes no payment (2026-12-29): paid entries are made outside it.
     isFree(c)
       ? { title: 'Register', body: 'Your profile and skill level go to the organiser.' }
+      : c.registrationFormUrl
+      ? { title: 'Register on the web', body: "Fill in the organiser's form and pay the entry fee in your browser." }
       : { title: 'Register with the organiser', body: 'This category has an entry fee, so the organiser takes entries outside the app.' },
     { title: 'Organiser approves', body: hasTeams ? 'Approved players join the auction pool.' : 'Approved players are placed in the draw.' },
   ];

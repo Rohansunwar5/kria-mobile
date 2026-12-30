@@ -105,6 +105,8 @@ export interface TournamentCategory {
   /** Groups, then a knockout: entries per group, and how many go through from each. */
   hybridConfig?: { leagueSize?: number; topN?: number };
   maxRegistrations?: number; registrationFee: number; isPaidRegistration: boolean;
+  /** The organiser's web form, on a paid category while the form is open. */
+  registrationFormUrl?: string;
 }
 
 export interface TournamentTeam { _id: string; name: string; shortName?: string; logo?: string; owner?: { name?: string }; budget: number; initialBudget: number; whatsappGroupLink?: string }
@@ -116,7 +118,7 @@ export interface MyEntry {
   /** Filled in by the server so the list needs no per-tournament lookups. */
   tournament?: { _id: string; name: string; sport?: string; startDate?: string; endDate?: string; status?: TournamentStatus } | null;
   category?: { _id: string; name: string; sport?: string; matchType?: string; registrationFee?: number; isPaidRegistration?: boolean } | null;
-  payment?: { status: string; amount: number; razorpayOrderId?: string; createdAt?: string } | null;
+  payment?: { status: string; amount: number; gatewayOrderId?: string; createdAt?: string } | null;
   /** Doubles: the teammate the organiser paired this entry with. */
   partnerRegistrationId?: string;
   partner?: { registrationId: string; name: string } | null;

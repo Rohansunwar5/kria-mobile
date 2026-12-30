@@ -155,8 +155,8 @@ export default function Payments() {
               ))}
             </View>
             <View>
-              {sel.razorpayOrderId ? <IdRow label="Order" value={sel.razorpayOrderId} /> : null}
-              {sel.razorpayPaymentId ? <IdRow label="Payment" value={sel.razorpayPaymentId} /> : null}
+              {sel.gatewayOrderId ? <IdRow label="Order" value={sel.gatewayOrderId} /> : null}
+              {sel.gatewayPaymentId ? <IdRow label="Payment" value={sel.gatewayPaymentId} /> : null}
             </View>
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <Button
@@ -164,7 +164,7 @@ export default function Payments() {
                 icon="mail"
                 label="Get help"
                 style={{ flex: 1 }}
-                onPress={() => { Linking.openURL(`mailto:support@kria.club?subject=${encodeURIComponent(`Payment ${sel.razorpayOrderId ?? sel._id}`)}`).catch(() => undefined); }}
+                onPress={() => { Linking.openURL(`mailto:support@kria.club?subject=${encodeURIComponent(`Payment ${sel.gatewayOrderId ?? sel._id}`)}`).catch(() => undefined); }}
               />
               {/* History only: the app takes no payment (2026-12-29), so nothing here leads back to paying. */}
               <Button label="Done" style={{ flex: 1 }} onPress={() => setSel(null)} />

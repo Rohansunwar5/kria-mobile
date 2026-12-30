@@ -11,9 +11,8 @@ const mockPay = jest.fn();
 jest.mock('@/api/payment', () => ({ getMyPayments: (...a: unknown[]) => mockPay(...a) }));
 
 const p = (id: string, o = {}) => ({
-  _id: id, amount: 1047.2, status: 'paid', razorpayOrderId: `order_${id}`, razorpayPaymentId: `pay_${id}`,
-  createdAt: '2026-10-01T10:00:00Z', updatedAt: '2026-10-14T13:12:00Z', baseAmount: 1000,
-  feeBreakdown: { razorpayFee: 20, platformFee: 20, gst: 7.2 },
+  _id: id, amount: 1047.2, status: 'paid', gateway: 'cashfree', gatewayOrderId: `order_${id}`, gatewayPaymentId: `pay_${id}`,
+  createdAt: '2026-10-01T10:00:00Z', updatedAt: '2026-10-14T13:12:00Z',
   tournament: { name: 'Smash Open', sport: 'badminton' }, category: { name: 'Singles' }, ...o,
 });
 

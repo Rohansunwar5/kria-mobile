@@ -59,6 +59,10 @@ describe('howItWorks', () => {
     expect(s[2]).toEqual({ title: 'Team auction', body: '4 teams bid for players. You join the team that buys you.' });
     expect(s[3]).toEqual({ title: 'Knockout', body: "Lose once and you're out." });
   });
+  it('a paid category with a form says to register on the web', () => {
+    const s = howItWorks(cat({ isPaidRegistration: true, registrationFee: 600, registrationFormUrl: 'https://kria.club/enter/f1' }), 0);
+    expect(s[0]).toEqual({ title: 'Register on the web', body: "Fill in the organiser's form and pay the entry fee in your browser." });
+  });
   it('a paid flag with no fee reads as free', () => {
     expect(howItWorks(cat({ isPaidRegistration: true, registrationFee: 0 }), 0)[0].title).toBe('Register');
   });

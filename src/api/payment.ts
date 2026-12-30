@@ -8,14 +8,14 @@ export interface Invoice {
   amount: number;
   /** created | paid | failed | refund_due | refunded */
   status: string;
-  razorpayOrderId?: string;
-  razorpayPaymentId?: string;
+  /** 'cashfree', or 'razorpay' on old rows. */
+  gateway?: string;
+  gatewayOrderId?: string;
+  gatewayPaymentId?: string;
   createdAt: string;
   updatedAt?: string;
   tournamentId?: string;
   categoryId?: string;
-  baseAmount?: number;
-  feeBreakdown?: { razorpayFee: number; platformFee: number; gst: number };
   tournament?: { name: string; sport?: string };
   category?: { name: string };
 }

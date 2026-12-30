@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { getMyEntries, getTournamentTeams, registerEntry, type MyEntry, type SkillLevel } from '@/api/tournaments';
@@ -21,7 +21,8 @@ import { useAppSelector } from '@/store/hooks';
 const LOGIN = 'Log in to register';
 const CLOSED = 'Entries are closed';
 // The app takes no payment (decided 2026-12-29): paid entries are made outside
-// it, through the organiser. The server refuses a paid entry without a payment.
+// it, on the organiser's web form or, without one, through the organiser. The
+// server refuses a paid entry without a payment.
 const ORGANISER = 'Entries for this category are taken by the organiser, outside the app.';
 
 export default function CategoryScreen() {
@@ -146,7 +147,10 @@ function Category({ categoryId, tournamentId }: { categoryId: string; tournament
   if (blocker === CLOSED) {
     footer = <Text style={s.closed}>{CLOSED}</Text>;
   } else if (!free) {
-    footer = <Text style={s.closed}>{ORGANISER}</Text>;
+    const url = c.registrationFormUrl;
+    footer = url
+      ? <Button label="Register on the web" onPress={() => { Linking.openURL(url).catch(() => undefined); }} />
+      : <Text style={s.closed}>{ORGANISER}</Text>;
   } else if (blocker === LOGIN) {
     footer = <Button label={LOGIN} onPress={() => router.push('/(auth)/login')} />;
   } else {

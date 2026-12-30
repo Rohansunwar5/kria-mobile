@@ -15,12 +15,8 @@ it('sorts newest paid first, falling back to createdAt', () => {
   expect(sortPayments([c, b, a]).map((x) => x._id)).toEqual(['a', 'b', 'c']);
 });
 
-it('builds fee lines and omits missing numbers', () => {
-  const full = inv({ amount: 1047.2, baseAmount: 1000, feeBreakdown: { razorpayFee: 20, platformFee: 20, gst: 7.2 } });
-  expect(feeLines(full).map((l) => l.value)).toEqual(['₹1,000', '₹20', '₹20', '₹7.20', '₹1,047.20']);
-  expect(feeLines(full)[4]).toMatchObject({ label: 'Total', total: true });
-  expect(feeLines(inv({ amount: 1000, baseAmount: 1000 })).map((l) => l.label)).toEqual(['Entry fee', 'Total']);
-  expect(feeLines(inv({ amount: 1000 })).map((l) => l.label)).toEqual(['Total']);
+it('builds fee lines', () => {
+  expect(feeLines(inv({ amount: 600 }))).toEqual([{ label: 'Entry fee', value: '₹600', total: true }]);
 });
 
 it('counts only paid money in the headline', () => {

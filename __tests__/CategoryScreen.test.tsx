@@ -1,13 +1,14 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
+import { Linking } from 'react-native';
 import authReducer from '@/store/slices/authSlice';
 import { getMyEntries, registerEntry } from '@/api/tournaments';
 import CategoryScreen from '../src/app/category/[categoryId]';
 
 // 2b Category and entry: the form, the free flow, and paid categories, which
-// the app never takes (decided 2026-12-29): the organiser takes those entries
-// outside the app.
+// the app never takes (decided 2026-12-29): those entries are made outside the
+// app, on the organiser's web form when the category has one.
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
@@ -149,6 +150,52 @@ describe('2b paid category', () => {
     expect(screen.queryByText('Skill level')).toBeNull();
     expect(screen.queryByText('Aarav Menon')).toBeNull();
     expect(register).not.toHaveBeenCalled();
+  });
+
+  it('a paid category with a form opens it in the browser', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    mockBase = base(tournament(), category({ registrationFormUrl: 'https://kria.club/enter/f1' }));
+    renderScreen();
+    await settle();
+    expect(screen.queryByText(ORGANISER)).toBeNull();
+    expect(screen.getByText("Fill in the organiser's form and pay the entry fee in your browser.")).toBeTruthy();
+    fireEvent.press(screen.getByLabelText('Register on the web'));
+    expect(open).toHaveBeenCalledWith('https://kria.club/enter/f1');
+    expect(register).not.toHaveBeenCalled();
+  });
+
+  it('a browser that fails to open leaves the screen as it was', async () => {
+    jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('no browser'));
+    mockBase = base(tournament(), category({ registrationFormUrl: 'https://kria.club/enter/f1' }));
+    renderScreen();
+    await settle();
+    fireEvent.press(screen.getByLabelText('Register on the web'));
+    await settle();
+    expect(screen.getByLabelText('Register on the web')).toBeTruthy();
+  });
+
+  // The form asks for an email itself, so there is nothing to log in for first.
+  it('logged out on a paid category with a form offers it, not Log in', async () => {
+    mockBase = base(tournament(), category({ registrationFormUrl: 'https://kria.club/enter/f1' }));
+    renderScreen(null);
+    await settle();
+    expect(screen.getByLabelText('Register on the web')).toBeTruthy();
+    expect(screen.queryByLabelText('Log in to register')).toBeNull();
+  });
+
+  it('a paid category without a form keeps the organiser line', async () => {
+    renderScreen();
+    await settle();
+    expect(screen.getByText(ORGANISER)).toBeTruthy();
+    expect(screen.queryByLabelText('Register on the web')).toBeNull();
+  });
+
+  it('a closed paid category shows no web button', async () => {
+    mockBase = base(tournament(), category({ status: 'auction', registrationFormUrl: 'https://kria.club/enter/f1' }));
+    renderScreen();
+    await settle();
+    expect(screen.getByText('Entries are closed')).toBeTruthy();
+    expect(screen.queryByLabelText('Register on the web')).toBeNull();
   });
 
   it('a paid category with closed entries says Entries are closed', async () => {
